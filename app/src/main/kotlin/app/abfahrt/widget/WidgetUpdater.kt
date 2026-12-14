@@ -7,6 +7,8 @@ import android.content.BroadcastReceiver
 import android.content.ComponentName
 import android.content.Context
 import android.content.Intent
+import android.os.SystemClock
+import android.util.Log
 import androidx.glance.appwidget.updateAll
 import app.abfahrt.App
 import app.abfahrt.AppGraph
@@ -15,6 +17,7 @@ import app.abfahrt.Lane
 import app.abfahrt.data.Line
 import app.abfahrt.realtime.Board
 import kotlinx.coroutines.coroutineScope
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withTimeoutOrNull
@@ -26,8 +29,13 @@ data class WidgetTime(val time: Long, val live: Boolean, val cancelled: Boolean)
 
 data class WidgetStation(val id: Int, val name: String, val lines: List<Line>)
 
-/** [updatedAt] is the age of the oldest real-time answer in use. [old] means that the times come from the timetable alone. */
-data class WidgetState(val rows: List<WidgetRow>, val stations: List<WidgetStation>, val updatedAt: Long?, val old: Boolean, val drawnAt: Long)
+/**
+ * [updatedAt] is the age of the oldest real-time answer in use. [old] means that the times come from the timetable alone.
+ * [failed] means that the last try for one of the stations did not work. [refreshing] is true after a tap on refresh.
+ */
+data class WidgetState(
+    val rows: List<WidgetRow>, val stations: List<WidgetStation>, val updatedAt: Long?, val old: Boolean, val drawnAt: Long, val failed: Boolean = false, val refreshing: Boolean = false,
+)
 
 /**
  * Fills both widgets. Times are clock times, so they stay true between redraws. A redraw is due when the first departure
@@ -43,13 +51,22 @@ class WidgetUpdater(private val context: Context, private val graph: AppGraph) {
     /** Fetches real-time data, then draws. [force] is for a tap on refresh. */
     suspend fun refresh(force: Boolean) {
         if (!any()) return
+        val start = SystemClock.elapsedRealtime()
+        if (force) {
+            state.value = (state.value ?: load()).copy(refreshing = true)
+            DeparturesWidget().updateAll(context)
+        }
         val core = graph.ready.await()
         withTimeoutOrNull(8_000) {
             coroutineScope {
                 for (id in stations().take(MAX_STATIONS)) launch { core.realtime.restore(id); core.boards.ref(id)?.let { core.realtime.refresh(it, HomeModel.WINDOW, force) } }
             }
         }
+        // A fast answer still shows that the tap worked.
+        if (force) delay(MIN_SPIN - (SystemClock.elapsedRealtime() - start))
         draw()
+        // tools/check-release.sh waits for this line.
+        if (force) state.value?.let { Log.i("Widget", if (it.failed) "refresh failed" else "refresh done, data from ${it.updatedAt}") }
     }
 
     suspend fun load(): WidgetState {
@@ -67,8 +84,9 @@ class WidgetUpdater(private val context: Context, private val graph: AppGraph) {
             ages += board.fetchedAt
         }
         val stations = byStation.keys.mapNotNull { id -> core.db.station(id)?.let { WidgetStation(id, it.name, core.db.lines(id)) } }
+        val failed = byStation.keys.take(MAX_STATIONS).any { core.realtime.state(it).value.error != null }
         val oldest = if (ages.any { it == null }) null else ages.filterNotNull().minOrNull()
-        return WidgetState(rows, stations, oldest, oldest == null || now - oldest > Board.MAX_AGE, now)
+        return WidgetState(rows, stations, oldest, oldest == null || now - oldest > Board.MAX_AGE, now, failed)
     }
 
     private fun row(id: Int, station: String, lane: Lane, now: Long): WidgetRow? {
@@ -105,6 +123,9 @@ class WidgetUpdater(private val context: Context, private val graph: AppGraph) {
 
         /** Seconds until the left edge of the axis is too far from now. */
         private const val AXIS_AGE = 300L
+
+        /** Milliseconds. */
+        private const val MIN_SPIN = 1_500L
     }
 }
 
@@ -112,6 +133,13 @@ class RedrawReceiver : BroadcastReceiver() {
     override fun onReceive(context: Context, intent: Intent) {
         val result = goAsync()
         val graph = (context.applicationContext as App).graph
-        graph.scope.launch { try { graph.widgets.refresh(force = false) } finally { result.finish() } }
+        graph.scope.launch { try { graph.widgets.refresh(force = intent.action == REFRESH) } finally { result.finish() } }
+    }
+
+    companion object {
+        private const val REFRESH = "refresh"
+
+        /** For a tap on refresh. A foreground broadcast does not wait behind others. */
+        fun refresh(context: Context) = Intent(context, RedrawReceiver::class.java).setAction(REFRESH).addFlags(Intent.FLAG_RECEIVER_FOREGROUND)
     }
 }

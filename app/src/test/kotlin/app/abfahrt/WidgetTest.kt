@@ -96,6 +96,10 @@ class WidgetTest(private val theme: String) {
 
     @Test fun departuresOld() = shoot("widget-departures-old", 368, 270) { DeparturesContent(state.copy(old = true, updatedAt = now - 1300)) }
 
+    @Test fun departuresRefreshing() = shoot("widget-departures-refreshing", 368, 270) { DeparturesContent(state.copy(refreshing = true)) }
+
+    @Test fun departuresFailed() = shoot("widget-departures-failed", 368, 270) { DeparturesContent(state.copy(failed = true)) }
+
     @Test fun departuresEmpty() = shoot("widget-departures-empty", 368, 270) { DeparturesContent(state.copy(rows = emptyList(), updatedAt = null)) }
 
     @Test fun shortcut() = shoot("widget-shortcut", 176, 180) { ShortcutContent(state) }
