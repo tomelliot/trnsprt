@@ -40,6 +40,7 @@ Latest stable on 13 December 2026: AGP 9.5.3 (Kotlin support built in), Gradle 9
 - **Product filters** work on the departures endpoint but are missing from its OpenAPI file. The client uses them.
 - **Rate**: the service allows 100 requests a minute. The app stays below 80, sends 3 at once, and never asks for a station twice within 30 s. It backs off from 5 s to 5 min on 429, 5xx and timeouts, and follows `Retry-After`. A tap on refresh skips the pause after a timeout, but not one after an HTTP error.
 - **Time limit**: 7 s for an answer. It was 4 s, and the service sometimes needed longer.
+- **Request log**: one line for each request and for each refresh that the app skipped because of a pause or its own limit, in `requests.csv` on the phone. It has the time, tap or automatic, the result, the duration and the size, and no station, because over time the stations show where someone has been. At 512 kB the oldest half goes. About shows the last 7 days and saves the log as a file. Requests without a connection are listed but do not count in the share of answers.
 - **Stale** after 45 s without a successful refresh. After 10 min the app shows the timetable only.
 - **Alerts** show disruptions and planned work. General notes and lift notices are left out.
 - **Provider switch**: Gradle property `realtime` (`vbb` or `fake`). Product flavours would split `assembleRelease` in two.

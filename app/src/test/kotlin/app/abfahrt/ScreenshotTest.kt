@@ -20,6 +20,7 @@ import app.abfahrt.realtime.FakeRealtimeProvider
 import app.abfahrt.realtime.RealtimeError
 import app.abfahrt.realtime.RealtimeRepository
 import app.abfahrt.realtime.RealtimeResult
+import app.abfahrt.realtime.RequestSummary
 import app.abfahrt.realtime.StationRealtime
 import app.abfahrt.realtime.StationRef
 import app.abfahrt.ui.AboutScreen
@@ -32,6 +33,7 @@ import app.abfahrt.ui.SearchState
 import app.abfahrt.ui.StationScreen
 import app.abfahrt.ui.Timeline
 import app.abfahrt.ui.rememberTimelineTools
+import app.abfahrt.ui.requestFacts
 import app.abfahrt.ui.theme.AppTheme
 import app.abfahrt.ui.theme.LocalPalette
 import com.github.takahirom.roborazzi.RoborazziOptions
@@ -219,9 +221,9 @@ class ScreenshotTest(private val theme: String) {
 
     @Test fun mapLine() = map("map-line", 52.5219 to 13.4100, line = "U7", zoom = 0.12f)
 
-    @Test fun about() = shoot("about") { AboutScreen(AboutState("v6.vbb.transport.rest", "17:31", "HTTP 503", "16:02", "11.12.2027", null, "10.12.2026", "ecb2dad4"), {}, {}, {}) }
+    @Test fun about() = shoot("about") { AboutScreen(AboutState("v6.vbb.transport.rest", "17:31", "HTTP 503", "16:02", "11.12.2027", null, "10.12.2026", "ecb2dad4", requestFacts(RequestSummary(now - 5 * 86_400, 412, 397, 910, 2840, listOf("offline" to 12, "timeout" to 11, "HTTP 503" to 4)))), {}, {}, {}, {}) }
 
-    @Test fun aboutEnding() = shoot("about-ending") { AboutScreen(AboutState("v6.vbb.transport.rest", "17:31", null, null, "20.12.2026", 5, "10.12.2026", "ecb2dad4"), {}, {}, {}) }
+    @Test fun aboutEnding() = shoot("about-ending") { AboutScreen(AboutState("v6.vbb.transport.rest", "17:31", null, null, "20.12.2026", 5, "10.12.2026", "ecb2dad4"), {}, {}, {}, {}) }
 
     @Test @Config(qualifiers = "w411dp-h2400dp-420dpi") fun legend() = shoot("legend") { LegendScreen {} }
 

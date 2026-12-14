@@ -49,7 +49,7 @@ Tap a station to see its next departures. Lines without a departure there in the
 
 Abfahrt covers fare zones A and B. It has no regional trains, no ferries, no journey planner, no tickets and no notifications. The timetable is part of the app. The current one ends on 11 December 2027. A new timetable needs a new version of the app.
 
-No ads. No account. The app does not send your position. To get live times, it sends the stations on your screen to v6.vbb.transport.rest.
+No ads. No account. The app does not send your position. To get live times, it sends the stations on your screen to v6.vbb.transport.rest. It keeps a log of these requests on the phone, with the time, the duration and the result, but without the stations.
 
 The app is not in a store and there is no ready download. To install it, [build it yourself](docs/DEVELOPMENT.md).
 

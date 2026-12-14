@@ -1,5 +1,7 @@
 package app.abfahrt.realtime
 
+import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.currentCoroutineContext
 import kotlinx.coroutines.suspendCancellableCoroutine
 import kotlinx.serialization.Serializable
 import kotlinx.serialization.json.Json
@@ -55,7 +57,7 @@ internal data class IconDto(val type: String? = null)
 internal class VbbHttpException(val code: Int, val retryAfter: Duration?) : IOException("HTTP $code")
 
 /** Client for the one endpoint the app uses: GET /stops/{id}/departures. */
-internal class VbbApi(private val base: HttpUrl = "https://v6.vbb.transport.rest/".toHttpUrl(), private val userAgent: String) {
+internal class VbbApi(private val base: HttpUrl = "https://v6.vbb.transport.rest/".toHttpUrl(), private val userAgent: String, private val log: RequestLog? = null) {
     // Answers took 0.5 to 3 s in December 2026, and some longer. The widget has 10 s for everything.
     private val http = OkHttpClient.Builder()
         .callTimeout(Duration.ofSeconds(7))
@@ -73,9 +75,20 @@ internal class VbbApi(private val base: HttpUrl = "https://v6.vbb.transport.rest
             .addQueryParameter("language", "de")
             .apply { for ((product, on) in PRODUCTS) addQueryParameter(product, on.toString()) }
             .build()
-        return http.newCall(Request.Builder().url(url).header("User-Agent", userAgent).build()).await { response ->
-            if (!response.isSuccessful) throw VbbHttpException(response.code, response.header("Retry-After")?.toLongOrNull()?.let(Duration::ofSeconds))
-            parse(response.body.string())
+        val tap = currentCoroutineContext()[Trigger]?.tap == true
+        val start = System.nanoTime()
+        var bytes: Int? = null
+        fun record(result: String) = log?.add(tap, result, (System.nanoTime() - start) / 1_000_000, bytes)
+        try {
+            val answer = http.newCall(Request.Builder().url(url).header("User-Agent", userAgent).build()).await { response ->
+                if (!response.isSuccessful) throw VbbHttpException(response.code, response.header("Retry-After")?.toLongOrNull()?.let(Duration::ofSeconds))
+                parse(response.body.bytes().also { bytes = it.size }.decodeToString())
+            }
+            record(RequestEntry.OK)
+            return answer
+        } catch (e: Exception) {
+            record(if (e is CancellationException) RequestEntry.CANCELLED else e.toRealtimeError().label)
+            throw e
         }
     }
 

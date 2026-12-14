@@ -8,6 +8,7 @@ import app.abfahrt.data.TransitDb
 import app.abfahrt.realtime.FakeRealtimeProvider
 import app.abfahrt.realtime.RealtimeProvider
 import app.abfahrt.realtime.RealtimeRepository
+import app.abfahrt.realtime.RequestLog
 import app.abfahrt.realtime.Schedule
 import app.abfahrt.realtime.VbbRestProvider
 import app.abfahrt.widget.WidgetUpdater
@@ -27,10 +28,11 @@ class AppGraph(app: Application) {
 
     /** True while the permission prompt is open. */
     @Volatile var asking = false
+    private val requests = RequestLog(File(app.filesDir, "requests.csv"), scope)
     val ready: Deferred<Core> = scope.async(Dispatchers.IO) {
         val db = TransitDb.open(app)
         favourites.load(db)
-        Core(db, favourites, RealtimeRepository(provider { s, from, to -> db.departures(s, from, to) }, File(app.cacheDir, "realtime-${db.feed.version}"), scope))
+        Core(db, favourites, RealtimeRepository(provider { s, from, to -> db.departures(s, from, to) }, File(app.cacheDir, "realtime-${db.feed.version}"), scope, log = requests), requests)
     }
     val widgets = WidgetUpdater(app, this)
     val search: Deferred<SearchIndex> = scope.async(Dispatchers.IO, CoroutineStart.LAZY) { ready.await().db.searchIndex() }
@@ -39,11 +41,11 @@ class AppGraph(app: Application) {
 
     private fun provider(schedule: Schedule): RealtimeProvider = when (BuildConfig.REALTIME) {
         "fake" -> FakeRealtimeProvider(schedule)
-        else -> VbbRestProvider(schedule, "Abfahrt/${BuildConfig.VERSION_NAME} (Android; personal departures app)")
+        else -> VbbRestProvider(schedule, "Abfahrt/${BuildConfig.VERSION_NAME} (Android; personal departures app)", requests)
     }
 }
 
-class Core(val db: TransitDb, val favourites: FavouriteStore, val realtime: RealtimeRepository) {
+class Core(val db: TransitDb, val favourites: FavouriteStore, val realtime: RealtimeRepository, val requests: RequestLog) {
     val boards = Boards(db, realtime)
 }
 

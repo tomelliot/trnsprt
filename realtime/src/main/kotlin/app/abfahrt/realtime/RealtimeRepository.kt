@@ -31,6 +31,7 @@ class RealtimeRepository(
     private val dir: File,
     private val scope: CoroutineScope,
     private val now: () -> Long = { System.currentTimeMillis() / 1000 },
+    private val log: RequestLog? = null,
 ) {
     private val json = Json { ignoreUnknownKeys = true }
     private val states = ConcurrentHashMap<Int, MutableStateFlow<StationRealtime>>()
@@ -65,18 +66,24 @@ class RealtimeRepository(
      */
     suspend fun refresh(station: StationRef, window: Duration, force: Boolean = false) {
         val job = synchronized(inFlight) {
-            inFlight[station.id] ?: run {
+            inFlight[station.id]?.also { if (force) skip(true, "already on its way") } ?: run {
                 val t = now()
                 val data = flow(station.id).value.data
                 val fresh = data != null && t - data.fetchedAt < REFRESH_EVERY - 1 && data.until >= t + window.seconds - 2 * REFRESH_EVERY
-                if (!force && fresh || t < blockedUntil && (refused || !force) || !allowance(t, station.detail.station.apiIds.size)) return
-                scope.async { fetch(station, window) }.also { d ->
+                if (!force && fresh) return
+                if (t < blockedUntil && (refused || !force)) return skip(force, "pause")
+                if (!allowance(t, station.detail.station.apiIds.size)) return skip(force, "limit")
+                scope.async(Trigger(force)) { fetch(station, window) }.also { d ->
                     inFlight[station.id] = d
                     d.invokeOnCompletion { synchronized(inFlight) { if (inFlight[station.id] === d) inFlight.remove(station.id) } }
                 }
             }
         }
         job.await()
+    }
+
+    private fun skip(tap: Boolean, reason: String) {
+        log?.add(tap, RequestEntry.SKIPPED + reason)
     }
 
     /** The service allows 100 requests a minute. The app stays below [PER_MINUTE]. */

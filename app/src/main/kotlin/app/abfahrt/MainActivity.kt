@@ -4,12 +4,14 @@ import android.content.Context
 import android.content.Intent
 import android.net.Uri
 import android.os.Bundle
+import android.util.Log
 import android.provider.Settings
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.BackHandler
 import androidx.activity.compose.ReportDrawnWhen
 import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
+import androidx.activity.result.contract.ActivityResultContracts.CreateDocument
 import androidx.activity.result.contract.ActivityResultContracts.RequestMultiplePermissions
 import androidx.activity.viewModels
 import androidx.compose.animation.AnimatedContent
@@ -45,9 +47,11 @@ import androidx.lifecycle.repeatOnLifecycle
 import androidx.lifecycle.viewmodel.initializer
 import androidx.lifecycle.viewmodel.viewModelFactory
 import app.abfahrt.data.BERLIN
+import app.abfahrt.realtime.RequestSummary
 import app.abfahrt.ui.AboutScreen
 import app.abfahrt.ui.AboutState
 import app.abfahrt.ui.Hit
+import app.abfahrt.ui.requestFacts
 import app.abfahrt.ui.HomeScreen
 import app.abfahrt.ui.LocalTimelineTools
 import app.abfahrt.ui.newTimelineTools
@@ -83,6 +87,7 @@ class MainActivity : ComponentActivity() {
     private val map: MapModel by viewModels { viewModelFactory { initializer { MapModel(graph, applicationContext, Density(this@MainActivity)) } } }
     private val stack = mutableStateListOf(HOME)
 
+    private val saveLog = registerForActivityResult(CreateDocument("text/csv")) { it?.let(::save) }
     private val askLocation = registerForActivityResult(RequestMultiplePermissions()) { granted ->
         graph.asking = false
         if (granted.values.any { it }) home.locate() else home.refused()
@@ -257,18 +262,27 @@ class MainActivity : ComponentActivity() {
     @Composable
     private fun About() {
         var state by remember { mutableStateOf<AboutState?>(null) }
-        WhileVisible { withContext(Dispatchers.Default) { graph.ready.await().let { core -> core.realtime.health.collect { state = about(core, it) } } } }
-        state?.let { AboutScreen(it, ::back, { push(LEGEND) }) { url -> startActivity(Intent(Intent.ACTION_VIEW, Uri.parse(url))) } }
+        WhileVisible { withContext(Dispatchers.Default) { graph.ready.await().let { core -> core.realtime.health.collect { state = about(core, it, core.requests.summary()) } } } }
+        state?.let { AboutScreen(it, ::back, { push(LEGEND) }, { saveLog.launch("abfahrt-requests.csv") }) { url -> startActivity(Intent(Intent.ACTION_VIEW, Uri.parse(url))) } }
     }
 
-    private fun about(core: Core, h: app.abfahrt.realtime.Health): AboutState {
+    private fun about(core: Core, h: app.abfahrt.realtime.Health, r: RequestSummary?): AboutState {
         val feed = core.db.feed
         val today = LocalDate.now(BERLIN)
         val date = DateTimeFormatter.ofPattern("dd.MM.yyyy")
         return AboutState(
             h.provider, h.lastSuccess?.let(::clockText), h.lastError, h.lastErrorAt?.let(::clockText), feed.validTo.format(date),
             ChronoUnit.DAYS.between(today, feed.validTo).toInt().takeIf { feed.expiresSoon(today) }, feed.validFrom.format(date), feed.version.substringAfterLast('-'),
+            r?.let(::requestFacts),
         )
+    }
+
+    private fun save(target: Uri) {
+        val context = applicationContext
+        graph.scope.launch(Dispatchers.IO) {
+            runCatching { context.contentResolver.openOutputStream(target, "wt")?.use { it.write(graph.ready.await().requests.csv().encodeToByteArray()) } }
+                .onFailure { Log.w("About", "The log was not saved", it) }
+        }
     }
 
     companion object {
