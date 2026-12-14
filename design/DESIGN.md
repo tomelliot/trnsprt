@@ -40,6 +40,14 @@ The Symbols page in the app explains all of this. It starts with one full lane, 
 
 **Favourite.** A star in front of the direction name on Station: outline when not set, filled when set. The name and the axis below it are the button.
 
+**Map** (`MapScreen.kt`, `map/`). Lines in their official colours, buses in one purple stroke. Straight, in eight directions, with round corners. A station is light inside with an edge in ink and reaches over all its lines. The selected station is dark inside. Lines out of focus keep a hint of their colour. The bottom bar is the one of Home, with a switch for each mode in place of the icons.
+
+**Departures along a route** (`Along.kt`). The bubbles of a lane on the line itself, for one line at a time. The route is the axis: 30 dp after the station for now, then 11 dp for each minute at every zoom. No room becomes a dot on the line.
+
+**Table on the map** (`MapScreen.kt`). Name and distance stay in place, the lanes below them scroll. The height is three and a half lanes, so the cut lane shows that there are more.
+
+**Refresh on the widget.** A disc under the finger, then the arrow turns once a second until the answer is there. A struck cloud next to the time when the last try failed.
+
 **Alert.** A warning icon below the badge. A tap opens the text in place.
 
 ## Tokens
@@ -59,6 +67,10 @@ The Symbols page in the app explains all of this. It starts with one full lane, 
 | First position on its way | Position not exact yet | No location |
 |---|---|---|
 | ![Locating](../app/src/test/screenshots/home-locating-light.png) | ![Refining](../app/src/test/screenshots/home-refining-light.png) | ![No location](../app/src/test/screenshots/home-no-location-light.png) |
+
+| Map | Station on the map | One line at a station |
+|---|---|---|
+| ![Map](../app/src/test/screenshots/map-light.png) | ![Station](../app/src/test/screenshots/map-station-light.png) | ![Line](../app/src/test/screenshots/map-station-line-light.png) |
 
 Departure states, in the order live, timetable, leaving, late, early, cancelled, left, short working, beyond the axis, beyond the hour, too old:
 

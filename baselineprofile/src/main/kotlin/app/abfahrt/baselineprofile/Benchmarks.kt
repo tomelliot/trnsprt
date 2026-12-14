@@ -23,14 +23,14 @@ class Benchmarks {
     @Test
     fun coldStart() = rule.measureRepeated(
         PACKAGE, listOf(StartupTimingMetric()), CompilationMode.Partial(), StartupMode.COLD, 15,
-        setupBlock = { grantLocation(); pressHome() },
+        setupBlock = { grantLocation(); pressHome(); dropJobs() },
     ) { startActivityAndWait() }
 
     /** Frames while positions arrive and stations move into order. */
     @Test
     fun locating() = rule.measureRepeated(
         PACKAGE, listOf(FrameTimingMetric()), CompilationMode.Partial(), StartupMode.COLD, 5,
-        setupBlock = { grantLocation(); pressHome() },
+        setupBlock = { grantLocation(); pressHome(); dropJobs() },
     ) {
         home()
         Thread.sleep(6_000)
@@ -57,6 +57,19 @@ class Benchmarks {
         ) { visitStation() }
     }
 
+    /** Opens the map, moves it, and goes back. */
+    @OptIn(ExperimentalMetricApi::class)
+    @Test
+    fun map() = rule.measureRepeated(
+        PACKAGE,
+        listOf("map:scene", "map:stage", "db:ways").flatMap { n -> listOf(TraceSectionMetric(n, TraceSectionMetric.Mode.Max), TraceSectionMetric(n, TraceSectionMetric.Mode.Average)) } + FrameTimingMetric(),
+        CompilationMode.Partial(), StartupMode.WARM, 8,
+        setupBlock = { grantLocation(); home() },
+    ) {
+        visitMap()
+        device.waitForIdle()
+    }
+
     private fun MacrobenchmarkScope.visitStation() {
         searchFor("alexander")
         openBestHit()
@@ -71,7 +84,7 @@ class Benchmarks {
         PACKAGE,
         listOf("nearby", "departures", "search").flatMap { n -> listOf(TraceSectionMetric("db:$n", TraceSectionMetric.Mode.Max), TraceSectionMetric("db:$n", TraceSectionMetric.Mode.Average)) } + FrameTimingMetric(),
         CompilationMode.Partial(), StartupMode.COLD, 8,
-        setupBlock = { grantLocation(); pressHome() },
+        setupBlock = { grantLocation(); pressHome(); dropJobs() },
     ) {
         home()
         searchFor("alexander")

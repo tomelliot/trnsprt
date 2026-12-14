@@ -38,11 +38,15 @@ import kotlinx.collections.immutable.persistentSetOf
 @Composable
 fun LineLanes(
     line: Line, lanes: List<Lane>, old: Boolean, clock: LongState, tools: TimelineTools, modifier: Modifier = Modifier,
-    favourites: ImmutableSet<Int> = persistentSetOf(), scroll: (() -> Float)? = null, onAlert: (() -> Unit)? = null, onFavourite: ((Int) -> Unit)? = null,
+    favourites: ImmutableSet<Int> = persistentSetOf(), scroll: (() -> Float)? = null, onAlert: (() -> Unit)? = null, onFavourite: ((Int) -> Unit)? = null, onLine: ((Line) -> Unit)? = null,
 ) {
     val p = LocalPalette.current
     Row(modifier.fillMaxWidth(), Arrangement.spacedBy(Sizes.laneGap)) {
-        val alert = if (onAlert == null) Modifier else Modifier.clip(RoundedCornerShape(Radius.badge)).tap(onAlert).semantics { contentDescription = "alert ${line.name}" }
+        val alert = when {
+            onAlert != null -> Modifier.clip(RoundedCornerShape(Radius.badge)).tap(onAlert).semantics { contentDescription = "alert ${line.name}" }
+            onLine != null -> Modifier.height(Sizes.lane).clip(RoundedCornerShape(Radius.badge)).tap { onLine(line) }.semantics { contentDescription = "only ${line.name}" }
+            else -> Modifier
+        }
         Column(Modifier.width(Sizes.badgeWidth).then(alert).padding(bottom = Space.xs), Arrangement.spacedBy(Space.xs), Alignment.CenterHorizontally) {
             Box(Modifier.height(BadgeTop - Space.xs), Alignment.BottomCenter) { if (line.replacement) Symbol(R.drawable.ic_directions_bus, size = IconSize.inline) }
             Badge(line, Modifier.fillMaxWidth(), icon = false)

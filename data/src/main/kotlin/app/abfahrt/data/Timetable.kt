@@ -77,6 +77,19 @@ internal object TimetableDecoder {
         return out
     }
 
+    /** The offset of each pattern at a station. */
+    fun offsets(blob: ByteArray): Map<Int, Int> {
+        val out = HashMap<Int, Int>()
+        val r = VarintReader(blob)
+        var pattern = 0
+        while (r.more) {
+            pattern += r.next()
+            out.putIfAbsent(pattern, r.next())
+            repeat(4) { r.next() }
+        }
+        return out
+    }
+
     inline fun trips(blob: ByteArray, visit: Visit, sets: DaySets, emit: (epochSecond: Long) -> Unit) {
         val r = VarintReader(blob)
         var start = 0

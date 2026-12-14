@@ -13,7 +13,7 @@ import java.time.OffsetDateTime
 
 /** Real-time data from the community proxy for VBB HAFAS at v6.vbb.transport.rest. */
 class VbbRestProvider internal constructor(private val api: VbbApi, private val schedule: Schedule) : RealtimeProvider {
-    constructor(schedule: Schedule, userAgent: String) : this(VbbApi(userAgent = userAgent), schedule)
+    constructor(schedule: Schedule, userAgent: String, log: RequestLog? = null) : this(VbbApi(userAgent = userAgent, log = log), schedule)
 
     override val name = "v6.vbb.transport.rest"
 

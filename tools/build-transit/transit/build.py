@@ -1,6 +1,6 @@
 """Builds the bundled transit database: VBB GTFS in, one compact SQLite file out.
 
-Usage: uv run build-transit [--gtfs FILE] [--refresh] [--out FILE]
+Usage: uv run build-transit [--gtfs FILE] [--refresh] [--out FILE] [--svg FILE]
 """
 
 import argparse
@@ -18,13 +18,14 @@ from pathlib import Path
 
 import duckdb
 
+from . import network
 from .names import base_name, direction_name, is_rail
 from .normalize import normalize, normalize_direction, search_keys
 
 FEED_URL = "https://www.vbb.de/vbbgtfs"
 ROOT = Path(__file__).resolve().parent.parent
 REPO = ROOT.parent.parent
-SCHEMA_VERSION = 3
+SCHEMA_VERSION = 4
 
 # Fare zones as the first four characters of stops.zone_id: 5555 is Berlin A, 5656 is Berlin B.
 ZONES_AB = ("5555", "5656")
@@ -77,7 +78,7 @@ def download(path: Path):
 
 
 def load(db, zip_path: Path, workdir: str):
-    tables = "agency routes stops trips stop_times calendar calendar_dates frequencies".split()
+    tables = "agency routes stops trips stop_times calendar calendar_dates frequencies shapes".split()
     with zipfile.ZipFile(zip_path) as z:
         feed_date = max(i.date_time for i in z.infolist())
         for t in tables:
@@ -301,6 +302,7 @@ CREATE TABLE stop(station_id INTEGER NOT NULL, idx INTEGER NOT NULL, gtfs_id TEX
 CREATE INDEX stop_cell ON stop(cell, station_id, lat, lon);
 CREATE TABLE station_direction(station_id INTEGER NOT NULL, direction_id INTEGER NOT NULL, headsign_id INTEGER NOT NULL, trips INTEGER NOT NULL, termini TEXT NOT NULL, PRIMARY KEY(station_id, direction_id)) WITHOUT ROWID;
 CREATE TABLE pattern(id INTEGER PRIMARY KEY, direction_id INTEGER NOT NULL, headsign_id INTEGER NOT NULL, trips BLOB NOT NULL);
+CREATE TABLE network(data BLOB NOT NULL);
 """
 
 
@@ -311,7 +313,7 @@ def line_sort(name, mode):
     return MODES[mode] * 1_000_000 + rank * 100_000 + int(digits or 0) * 10
 
 
-def build(gtfs: Path, out: Path):
+def build(gtfs: Path, out: Path, svg: Path | None = None):
     db = duckdb.connect()
     with tempfile.TemporaryDirectory() as wd:
         feed_date = load(db, gtfs, wd)
@@ -469,6 +471,14 @@ def build(gtfs: Path, out: Path):
             heads = st_dir[(i, d)]
             ranked = sorted(heads, key=lambda h: (-heads[h], h))
             con.execute("insert into station_direction values (?,?,?,?,?)", (i + 1, d, ranked[0], sum(heads.values()), ",".join(map(str, ranked))))
+    log("Drawing the network map")
+    layout, map_report = network.build_network(db, stations, stop_station, routes, bits, days, ZONES_AB)
+    day_set_count = len(daysets)
+    blob = network.encode(layout, line_id, dayset, varint)
+    map_report |= {"bytes": len(blob), "extra_day_sets": len(daysets) - day_set_count}
+    con.execute("insert into network values (?)", (blob,))
+    if svg:
+        network.draw(layout, lambda l: "#" + color(*l)[0], svg, max(0, (feed_date - start).days))
     day_bytes = (days + 7) // 8
     # The feed covers future dates thinly near its end. Validity ends where service drops below half of normal.
     per_day = [0] * days
@@ -508,6 +518,7 @@ def build(gtfs: Path, out: Path):
         "duplicate_station_names": sum(1 for v in names.values() if v > 1),
         "lines": {m: len(v) for m, v in by_mode.items()}, "line_names": dict(by_mode),
         "trips": len(trips), "patterns": len(keys), "day_sets": len(daysets),
+        "map": map_report,
         "lines_missing_official_colour": sorted(missing_colors),
         "dropped_routes": {f"{a} type {t}": n for (t, a), n in sorted(dropped.items())},
     }
@@ -520,10 +531,11 @@ def main():
     p.add_argument("--gtfs", type=Path, default=ROOT / "cache/gtfs.zip")
     p.add_argument("--refresh", action="store_true", help="download the feed even if a cached copy exists")
     p.add_argument("--out", type=Path, default=REPO / "data/src/main/assets/transit.db")
+    p.add_argument("--svg", type=Path, help="also write the network map as a picture")
     a = p.parse_args()
     if a.refresh or not a.gtfs.exists():
         download(a.gtfs)
-    r = build(a.gtfs, a.out)
+    r = build(a.gtfs, a.out, a.svg)
     print(json.dumps({k: v for k, v in r.items() if k not in ("dropped_routes", "line_names")}, ensure_ascii=False, indent=1))
 
 

@@ -2,20 +2,35 @@
 
 ## Job
 
-"When does my next one leave from here?" Everything else is a detour from that question, so the app has one main screen and three leaves.
+"When does my next one leave from here?" Everything else is a detour from that question, so the app has one main screen and four leaves.
 
 ## Navigation model
 
 ```
 Home ── station block ───> Station
   ├──── search ────────────> Search ──> Station
+  ├──── map icon ──────────> Map ──> Station
   └──── info icon ─────────> About ──> Symbols
 Widget row ────────────────> Station     Shortcut ──> Station
+Station ── map icon ───────> Map, with that station selected
+Map ── search ─────────────> Search ──> Map, with the result selected
 ```
 
 - No tabs and no drawer. Home holds both answers (favourites and nearby), so a tab would hide one of them.
 - Back always goes one level up. A station opened from a widget goes back to Home.
 - Search is an action on Home, placed at the bottom in thumb reach. About is a plain icon, because it is opened a few times a year.
+
+## Map
+
+The map answers "what runs around here, and where does it go?". It does not replace Home, so its icon sits in the bottom bar of Home between search and info, in reach of the thumb.
+
+- A visit starts with the surroundings: the width of the screen is about 2 km, with the position in the middle. The view follows the position until a finger moves the map. The round button at the bottom right goes back to this view. Without a position, the map shows the inner city.
+- The bar at the bottom has search and one switch for each of S, U, tram and bus. The switches keep their state between visits.
+- A tap on a station selects it. Its next departures open at the bottom, and the lines that do not leave there in the next hour fade. The list has all lines that the filter shows, and it scrolls.
+- A station where only one visible line leaves starts with that line in focus, because a table with one line adds nothing to the map. A tap on its badge brings the table. Back leaves the station in one step.
+- A tap on a line badge, on the map or at the bottom, leaves only that line. With a station selected, its departures stand along the route, and the bottom shows the badges of all its lines to change between them. Without one, the bottom names the two ends of the line.
+- Back goes one step at a time: the line, then the station, then the map.
+- A search result that the switches would hide turns its modes on again.
 
 ## Home: context logic
 

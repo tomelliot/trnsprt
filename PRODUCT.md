@@ -26,9 +26,9 @@ The whole Berlin AB timetable is on the device. The network only adds real-time 
 
 ## Capabilities and Constraints
 
-- Home (favourites and nearby), Station, Search, About, a departures widget and a shortcut widget.
+- Home (favourites and nearby), Station, Search, a schematic network map, About, a departures widget and a shortcut widget.
 - Real-time data comes from v6.vbb.transport.rest, a community proxy without an uptime guarantee.
-- Out of scope: journey planning, maps, notifications, vehicle tracking, tickets.
+- Out of scope: journey planning, street maps, notifications, vehicle tracking, tickets.
 - Binding visual constraints: official line colours identify lines, Material Symbols Rounded icons only, no operator logos, no dynamic colour, minimal text, touch targets of 44 dp or more.
 
 ## Evidence on Hand

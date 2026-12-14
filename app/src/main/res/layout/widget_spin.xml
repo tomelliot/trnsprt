@@ -1,0 +1,2 @@
+<!-- A widget can only animate through a view that moves by itself. One turn takes a second, as in the app. -->
+<ProgressBar xmlns:android="http://schemas.android.com/apk/res/android" android:id="@+id/spin" style="@android:style/Widget.Material.ProgressBar" android:layout_width="20dp" android:layout_height="20dp" android:indeterminateDrawable="@drawable/widget_spin" android:indeterminateDuration="1000" android:indeterminateBehavior="repeat" android:interpolator="@android:anim/linear_interpolator" android:indeterminateOnly="true" />

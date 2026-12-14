@@ -19,10 +19,12 @@ class Generator {
     }
 
     @Test
-    fun journey() = rule.collect(PACKAGE) {
+    fun journey() = rule.collect(PACKAGE, maxIterations = 5) {
         grantLocation()
         home()
         scrollHome()
+        visitMap()
+        device.waitForIdle()
         searchFor("alex")
         openBestHit()
         // Twice, so the favourite ends as it began.

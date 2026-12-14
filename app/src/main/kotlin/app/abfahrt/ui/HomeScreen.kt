@@ -6,6 +6,7 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.RowScope
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.asPaddingValues
@@ -42,6 +43,7 @@ import app.abfahrt.HomeState
 import app.abfahrt.Locating
 import app.abfahrt.R
 import app.abfahrt.data.Favourite
+import app.abfahrt.data.Line
 import app.abfahrt.ui.theme.IconSize
 import app.abfahrt.ui.theme.LocalPalette
 import app.abfahrt.ui.theme.Motion
@@ -56,6 +58,7 @@ fun HomeScreen(
     clock: LongState,
     onStation: (Int) -> Unit,
     onSearch: () -> Unit,
+    onMap: () -> Unit,
     onAbout: () -> Unit,
     onLocation: () -> Unit,
     onForget: (Favourite) -> Unit,
@@ -69,7 +72,9 @@ fun HomeScreen(
     // The first start draws everything at once. It has no other screen to fade from.
     val returning = remember { state.loaded }
     LaunchedEffect(first) { if (atTop && !list.isScrollInProgress) list.requestScrollToItem(0) }
-    Column(Modifier.fillMaxSize().background(p.ground)) {
+    // Tells the test scripts when the list and the position have come to rest.
+    val ready = state.loaded && state.locating != Locating.SEARCHING && state.locating != Locating.REFINING
+    Column(Modifier.fillMaxSize().background(p.ground).testTag(if (ready) "homeReady" else "homeWaiting")) {
         LazyColumn(
             Modifier.weight(1f).unfold(Unit, on = returning).fillMaxWidth().testTag("home"),
             list,
@@ -95,7 +100,7 @@ fun HomeScreen(
             }
             if (state.loaded && (state.locating == Locating.OFF || state.locating == Locating.FAILED)) item("location", "location") { LocationRow(onLocation) }
         }
-        BottomBar(state.timetableEnding, onSearch, onAbout)
+        BottomBar(state.timetableEnding, onSearch, onMap, onAbout)
     }
 }
 
@@ -125,20 +130,26 @@ private fun LazyItemScope.BlockSkeleton(index: Int) {
 
 @Composable
 private fun LazyItemScope.StationBlock(b: Block, clock: LongState, tools: TimelineTools, onStation: (Int) -> Unit) {
-    val p = LocalPalette.current
     Column(
         Modifier.animateItem(tween(Motion.enterMs), tween(Motion.reorderMs, easing = Motion.reorderEasing), tween(Motion.enterMs))
             .fillMaxWidth().tap { onStation(b.stationId) }.padding(start = Space.l, end = Space.l, top = Space.m, bottom = Space.xs).testTag("station"),
     ) {
-        Row(Modifier.fillMaxWidth().heightIn(min = 32.dp), Arrangement.spacedBy(Space.s), Alignment.CenterVertically) {
-            Row(Modifier.weight(1f), Arrangement.spacedBy(Space.s), Alignment.CenterVertically) {
-                Label(b.name, Type.title, p.ink, Modifier.weight(1f, fill = false), maxLines = 2)
-                FreshnessIcon(b.freshness)
-            }
-            if (b.distance != null) Label(b.distance, Type.label, p.inkMuted)
-        }
+        StationHead(b)
         for ((line, lanes) in b.lanes.groupBy { it.direction.line }) androidx.compose.runtime.key(line.id) { LineLanes(line, lanes, b.old, clock, tools) }
-        if (b.hidden > 0) Label("+${b.hidden}", Type.label, p.inkMuted, Modifier.width(Sizes.badgeWidth).padding(bottom = Space.xs), center = true)
+        if (b.hidden > 0) Label("+${b.hidden}", Type.label, LocalPalette.current.inkMuted, Modifier.width(Sizes.badgeWidth).padding(bottom = Space.xs), center = true)
+    }
+}
+
+/** Name, state of the data and distance. Home and the map show the same. */
+@Composable
+fun StationHead(b: Block) {
+    val p = LocalPalette.current
+    Row(Modifier.fillMaxWidth().heightIn(min = 32.dp), Arrangement.spacedBy(Space.s), Alignment.CenterVertically) {
+        Row(Modifier.weight(1f), Arrangement.spacedBy(Space.s), Alignment.CenterVertically) {
+            Label(b.name, Type.title, p.ink, Modifier.weight(1f, fill = false), maxLines = 2)
+            FreshnessIcon(b.freshness)
+        }
+        if (b.distance != null) Label(b.distance, Type.label, p.inkMuted)
     }
 }
 
@@ -169,17 +180,31 @@ private fun LocationRow(onClick: () -> Unit) {
 
 /** Search is in reach of the thumb. The info icon turns into a warning when the timetable is about to end. */
 @Composable
-private fun BottomBar(ending: Boolean, onSearch: () -> Unit, onAbout: () -> Unit) {
+private fun BottomBar(ending: Boolean, onSearch: () -> Unit, onMap: () -> Unit, onAbout: () -> Unit) {
     val p = LocalPalette.current
-    Column(Modifier.background(p.surface)) {
-        Spacer(Modifier.fillMaxWidth().heightIn(1.dp, 1.dp).background(p.hairline))
-        Row(Modifier.fillMaxWidth().navigationBarsPadding().padding(horizontal = Space.l, vertical = Space.s), Arrangement.spacedBy(Space.s), Alignment.CenterVertically) {
-            Box(
-                Modifier.weight(1f).heightIn(min = Sizes.touch).clip(RoundedCornerShape(Radius.surface)).background(p.surfaceSunk).tap(onSearch).testTag("search")
-                    .semantics { contentDescription = "search" }.padding(horizontal = 14.dp),
-                Alignment.CenterStart,
-            ) { Symbol(R.drawable.ic_search, size = IconSize.action) }
+    Bar {
+        SearchButton(Modifier.weight(1f), onSearch)
+        Row {
+            IconButton(R.drawable.ic_map, "map", onClick = onMap)
             IconButton(if (ending) R.drawable.ic_warning else R.drawable.ic_info, "about", tint = if (ending) p.warn else p.ink, onClick = onAbout)
         }
     }
 }
+
+/** The bar at the bottom edge of Home and the map. */
+@Composable
+fun Bar(content: @Composable RowScope.() -> Unit) {
+    val p = LocalPalette.current
+    Column(Modifier.background(p.surface)) {
+        Spacer(Modifier.fillMaxWidth().heightIn(1.dp, 1.dp).background(p.hairline))
+        Row(Modifier.fillMaxWidth().navigationBarsPadding().padding(horizontal = Space.l, vertical = Space.s), Arrangement.spacedBy(Space.s), Alignment.CenterVertically, content)
+    }
+}
+
+/** Looks like the field that it opens. */
+@Composable
+fun SearchButton(modifier: Modifier, onClick: () -> Unit) = Box(
+    modifier.heightIn(min = Sizes.touch).clip(RoundedCornerShape(Radius.surface)).background(LocalPalette.current.surfaceSunk).tap(onClick).testTag("search")
+        .semantics { contentDescription = "search" }.padding(horizontal = 14.dp),
+    Alignment.CenterStart,
+) { Symbol(R.drawable.ic_search, size = IconSize.action) }

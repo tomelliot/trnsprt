@@ -16,6 +16,12 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.runtime.Composable
+import app.abfahrt.map.MapStyle
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.draw.drawBehind
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.Spacer
 import androidx.compose.runtime.mutableLongStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
@@ -99,6 +105,12 @@ fun LegendScreen(onBack: () -> Unit) {
             Entry("Rough distance", "Until your position is exact") { Label("~150 m", Type.label, p.inkMuted) }
             Entry("More directions", "Tap the station to see them") { Label("+3", Type.label, p.inkMuted) }
 
+            Group("On the map")
+            Entry("You", "Somewhere inside the circle") { Here(true) }
+            Entry("Where you were", "Your position from an earlier time") { Here(false) }
+            Entry("Station", "Its mark reaches over all of its lines") { Stop(Mode.SUBWAY) }
+            Entry("Bus stop", "Tap any stop to see its departures and only its lines") { Stop(Mode.BUS) }
+
             Group("Lines and lists")
             Entry("Favourite", "On a station, tap a direction to add or remove it") { Symbol(R.drawable.ic_star, tint = p.ink) }
             Entry("Near you", "Pulses until your position is exact") { Symbol(R.drawable.ic_my_location, tint = p.inkMuted) }
@@ -112,6 +124,27 @@ fun LegendScreen(onBack: () -> Unit) {
         }
     }
 }
+
+@Composable
+private fun Here(now: Boolean) {
+    val p = LocalPalette.current
+    Spacer(Modifier.size(52.dp).drawBehind { position(center, if (now) 24.dp.toPx() else 0f, p) })
+}
+
+@Composable
+private fun Stop(kind: Mode) {
+    val p = LocalPalette.current
+    Spacer(Modifier.size(52.dp).drawBehind {
+        val unit = 6.dp.toPx()
+        val rail = kind == Mode.SUBWAY
+        val width = MapStyle.width(kind) * unit
+        if (rail) drawLine(Color(U7.line.color), Offset(0f, center.y - width * 0.57f), Offset(size.width, center.y - width * 0.57f), width)
+        drawLine(Color(M19_COLOR), Offset(0f, center.y + if (rail) width * 0.57f else 0f), Offset(size.width, center.y + if (rail) width * 0.57f else 0f), width)
+        station(kind, center, Offset(0f, 1f), if (rail) 1.07f else 0f, 0.5f, unit, false, p)
+    })
+}
+
+private const val M19_COLOR = 0xFF95276E
 
 @Composable
 private fun Group(name: String) = Label(name, Type.title, LocalPalette.current.ink, Modifier.padding(top = Space.xxl, bottom = Space.s).semantics { heading() })

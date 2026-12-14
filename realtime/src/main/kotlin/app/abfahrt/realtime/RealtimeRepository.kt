@@ -31,6 +31,7 @@ class RealtimeRepository(
     private val dir: File,
     private val scope: CoroutineScope,
     private val now: () -> Long = { System.currentTimeMillis() / 1000 },
+    private val log: RequestLog? = null,
 ) {
     private val json = Json { ignoreUnknownKeys = true }
     private val states = ConcurrentHashMap<Int, MutableStateFlow<StationRealtime>>()
@@ -39,6 +40,9 @@ class RealtimeRepository(
     private val sent = ArrayDeque<Long>()
     private var failures = 0
     private var blockedUntil = 0L
+
+    /** True when the service itself asked for the pause. A pause after a timeout is the choice of the app. */
+    private var refused = false
 
     private val _health = MutableStateFlow(Health(provider.name))
     val health: StateFlow<Health> = _health.asStateFlow()
@@ -57,22 +61,29 @@ class RealtimeRepository(
 
     /**
      * Fetches a station unless its data is younger than [REFRESH_EVERY] and covers [window].
-     * [force] skips that check for a refresh the user asked for. It never skips the back-off.
+     * [force] skips that check for a refresh the user asked for. It skips the pause after a timeout as well,
+     * but never one that the service asked for.
      */
     suspend fun refresh(station: StationRef, window: Duration, force: Boolean = false) {
         val job = synchronized(inFlight) {
-            inFlight[station.id] ?: run {
+            inFlight[station.id]?.also { if (force) skip(true, "already on its way") } ?: run {
                 val t = now()
                 val data = flow(station.id).value.data
                 val fresh = data != null && t - data.fetchedAt < REFRESH_EVERY - 1 && data.until >= t + window.seconds - 2 * REFRESH_EVERY
-                if (!force && fresh || t < blockedUntil || !allowance(t, station.detail.station.apiIds.size)) return
-                scope.async { fetch(station, window) }.also { d ->
+                if (!force && fresh) return
+                if (t < blockedUntil && (refused || !force)) return skip(force, "pause")
+                if (!allowance(t, station.detail.station.apiIds.size)) return skip(force, "limit")
+                scope.async(Trigger(force)) { fetch(station, window) }.also { d ->
                     inFlight[station.id] = d
                     d.invokeOnCompletion { synchronized(inFlight) { if (inFlight[station.id] === d) inFlight.remove(station.id) } }
                 }
             }
         }
         job.await()
+    }
+
+    private fun skip(tap: Boolean, reason: String) {
+        log?.add(tap, RequestEntry.SKIPPED + reason)
     }
 
     /** The service allows 100 requests a minute. The app stays below [PER_MINUTE]. */
@@ -89,7 +100,10 @@ class RealtimeRepository(
         try {
             when (val result = parallel.withPermit { provider.departures(station, Instant.ofEpochSecond(now()), window) }) {
                 is RealtimeResult.Success -> {
-                    synchronized(inFlight) { failures = 0 }
+                    synchronized(inFlight) {
+                        failures = 0
+                        if (!refused) blockedUntil = 0
+                    }
                     _health.update { it.copy(lastSuccess = now()) }
                     flow.value = StationRealtime(result)
                     withContext(Dispatchers.IO) { runCatching { store(station.id, result) } }
@@ -115,7 +129,10 @@ class RealtimeRepository(
             }
             else -> 0
         }
-        if (pause > 0) blockedUntil = maxOf(blockedUntil, now() + pause)
+        if (pause > 0) {
+            refused = error is RealtimeError.Http || refused && now() < blockedUntil
+            blockedUntil = maxOf(blockedUntil, now() + pause)
+        }
     }
 
     private fun file(id: Int) = File(dir, "$id.json")

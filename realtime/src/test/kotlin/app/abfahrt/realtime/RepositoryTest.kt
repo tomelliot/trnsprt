@@ -106,6 +106,24 @@ class RepositoryTest {
     }
 
     @Test
+    fun `a tap skips the pause after a timeout but not one of the service`() = runTest {
+        val p = Scripted(ArrayDeque(listOf(RealtimeError.Timeout, null, RealtimeError.Http(503, null)))) { clock }
+        val repo = repo(p)
+        repo.refresh(station, hour)
+        repo.refresh(station, hour)
+        assertEquals(1, p.calls)
+        repo.refresh(station, hour, force = true)
+        assertEquals(2, p.calls)
+        assertNull(repo.state(1).value.error)
+        // The answer also ends the pause for everyone.
+        clock += 30
+        repo.refresh(station, hour)
+        assertEquals(3, p.calls)
+        repo.refresh(station, hour, force = true)
+        assertEquals(3, p.calls)
+    }
+
+    @Test
     fun `a later session starts with the stored answer`() = runTest {
         repo(Scripted(ArrayDeque()) { clock }).refresh(station, hour)
         val next = repo(Scripted(ArrayDeque()) { clock })
