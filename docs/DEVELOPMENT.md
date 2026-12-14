@@ -87,7 +87,7 @@ The script keeps the favourites on the phone. The Gradle tasks for the same job 
 Rules for the steps in `Journey.kt`:
 
 - Wait for a signal, not for silence. `homeReady` and `mapReady` are there when the screen stands still. `waitForIdle()` takes up to 10 s on the map, because the position moves about once a second.
-- `dropJobs()` comes before a cold start. A start also draws the widgets in a background job. If a round ends the app before the job is done, Android starts the app again and the next round fails.
+- `stayOff()` comes before a cold start. A start also draws the widgets in a background job. If a round ends the app before the job is done, Android starts the app again and the next round fails.
 - Find an element again before each step. Android replaces the nodes of the map, and an old reference throws `StaleObjectException`.
 - Select stations with `By.res("stop")`. The map lists up to 60 stations on the screen by name while a script is connected.
 

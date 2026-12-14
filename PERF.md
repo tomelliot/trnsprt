@@ -2,22 +2,25 @@
 
 Measured on 14 December 2026 on a Pixel 9a (Android 17) with the release build: R8 in full mode, baseline profile and startup profile. Two favourites, location on, live data. `tools/bench.sh bench` repeats the measurement.
 
-Two runs are on this page. The first one was before the network map. The second one has the map in the app and in the profile. It has no query times and no full cold start test, because those two tests did not finish.
+The cold start and the query times are from the version with the network map and with a profile of the same code. The frame and map times are from a run some hours earlier, before the table on the map could scroll and before stops with one line started with bubbles.
 
-## Before the network map
+## Result
 
-| What | Budget | Median | Worst run | |
-|---|---|---|---|---|
-| Cold start until Home shows its stations (15 runs) | < 400 ms | 308 ms | 395 ms | met |
-| Nearby stations, slowest call of a run (8 runs) | < 5 ms | 3.0 ms | 7.3 ms | met in the median |
-| Timetable departures, slowest call of a run | < 10 ms | 4.9 ms | 8.7 ms | met |
-| Search, slowest keystroke of a run | < 16 ms | 4.4 ms | 6.7 ms | met |
-| Scroll Home, late frames | 0 | 0 of 1667 | | met |
-| Search, station and back, late or dropped frames | 0 | 24 of about 2960 | | not met |
+| What | Budget | Median | Worst run | | Before the map |
+|---|---|---|---|---|---|
+| Cold start until Home shows its stations (15 runs) | < 400 ms | 267 ms | 311 ms | met | 308 ms |
+| Cold start until the first picture | | 251 ms | 293 ms | | 289 ms |
+| Nearby stations, slowest call of a run (8 runs) | < 5 ms | 2.9 ms | 6.4 ms | met in the median | 3.0 ms |
+| Timetable departures, slowest call of a run | < 10 ms | 7.2 ms | 15.3 ms | met in the median | 4.9 ms |
+| Search, slowest keystroke of a run | < 16 ms | 5.1 ms | 8.1 ms | met | 4.4 ms |
+| Scroll Home, late frames | 0 | not counted | | see below | 0 of 1667 |
+| Search, station and back, late or dropped frames | 0 | not counted | | see below | 24 of about 2960 |
 
-The query runs start cold: the system has dropped the database from memory, so the first calls read from storage. A call takes 2.1 ms (nearby), 1.3 ms (departures) and 2.0 ms (search) on average. In an earlier run of the same evening one departures call took 38 ms.
+The query runs start cold: the system has dropped the database from memory, so the first calls read from storage. On average a call takes 2.2 ms (nearby), 1.9 ms (departures) and 2.2 ms (search). The slowest departures call was over its budget in 2 of 8 runs, with 14.4 and 15.3 ms. The cause is not known. The two runs were the last ones.
 
-## With the network map
+The cold start is faster than before the map. What made it faster was not measured.
+
+## Frames
 
 The numbers are milliseconds after the deadline of a frame. Below zero is on time.
 
@@ -28,12 +31,7 @@ The numbers are milliseconds after the deadline of a frame. Below zero is on tim
 | Locating, right after a cold start (5 runs) | -4.5 | 9.2 | no |
 | Map: open, move, zoom, select a station and a line (8 runs) | -2.3 | 0.5 | no |
 
-| Cold start until the first picture | Starts | Median | Slowest |
-|---|---|---|---|
-| Before the map | 15 | 289 ms | 375 ms |
-| With the map | 5 | 270 ms | 296 ms |
-
-The second row comes from the log of the phone, from a test that stopped after 5 of 15 starts. It does not show when Home has its stations, and 5 starts are too few to call the app faster.
+## Map
 
 | Work for the map | Average | Slowest call of a run, median | Slowest call of all runs |
 |---|---|---|---|
