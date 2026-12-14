@@ -24,6 +24,9 @@ import androidx.compose.foundation.gestures.awaitFirstDown
 import androidx.compose.foundation.gestures.calculateCentroid
 import androidx.compose.foundation.gestures.calculatePan
 import androidx.compose.foundation.gestures.calculateZoom
+import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.LazyListState
+import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -82,6 +85,7 @@ import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.dp
+import app.abfahrt.Block
 import app.abfahrt.Locating
 import app.abfahrt.MapState
 import app.abfahrt.Place
@@ -121,7 +125,10 @@ import kotlin.math.ln
 import kotlin.math.max
 
 /** Height that the panel of a station takes away from the map. */
-private val PanelHeight = 250.dp
+private val PanelHeight = 270.dp
+
+/** Three lanes and a half. The cut lane shows that there are more. */
+private val TableHeight = Sizes.lane * 3.5f
 
 /**
  * The network around the user. A tap on a station shows its next departures and fades the lines that do not leave there. A tap
@@ -240,7 +247,7 @@ private fun Filter(modes: Set<Mode>, onMode: (Mode) -> Unit) {
 private fun Panel(state: MapState, clock: LongState, onStation: (Int) -> Unit, onLine: (Line?) -> Unit) {
     val p = LocalPalette.current
     val tools = rememberTimelineTools()
-    val open = if (state.selected != null) state.panel != null else state.line != null && state.termini.isNotEmpty()
+    val open = if (state.selected != null) state.panel != null && !state.choosing else state.line != null && state.termini.isNotEmpty()
     var last by remember { mutableStateOf(state) }
     if (open) last = state
     AnimatedVisibility(
@@ -250,25 +257,31 @@ private fun Panel(state: MapState, clock: LongState, onStation: (Int) -> Unit, o
     ) {
         val s = last
         val b = s.panel
+        // Stays where it was while a line is in focus.
+        val table = remember(b?.stationId) { LazyListState() }
         Column(Modifier.fillMaxWidth().background(p.ground).then(if (b != null) Modifier.tap { onStation(b.stationId) } else Modifier).testTag("panel")) {
             Spacer(Modifier.fillMaxWidth().height(1.dp).background(p.hairline))
             Column(Modifier.padding(start = Space.l, end = Space.l, top = Space.m, bottom = Space.xs)) {
                 if (b == null) {
                     s.line?.let { LineRow(it, s.termini) }
                 } else if (s.line == null) {
-                    StationSummary(b, clock, tools, onLine)
+                    StationHead(b)
+                    Table(b, s.modes, table, clock, tools, onLine)
                 } else {
-                    Row(Modifier.fillMaxWidth().heightIn(min = 32.dp), Arrangement.spacedBy(Space.s), Alignment.CenterVertically) {
-                        Row(Modifier.weight(1f), Arrangement.spacedBy(Space.s), Alignment.CenterVertically) {
-                            Label(b.name, Type.title, p.ink, Modifier.weight(1f, fill = false), maxLines = 2)
-                            FreshnessIcon(b.freshness)
-                        }
-                        if (b.distance != null) Label(b.distance, Type.label, p.inkMuted)
-                    }
+                    StationHead(b)
                     LineBar(s, onLine)
                 }
             }
         }
+    }
+}
+
+/** All lines that leave the station, as far as the filter shows them. A tap on a badge leaves only that line. */
+@Composable
+private fun Table(b: Block, modes: Set<Mode>, list: LazyListState, clock: LongState, tools: TimelineTools, onLine: (Line?) -> Unit) {
+    val groups = remember(b.lanes, modes) { b.lanes.filter { it.direction.line.mode in modes }.groupBy { it.direction.line }.toList() }
+    LazyColumn(Modifier.fillMaxWidth().heightIn(max = TableHeight).testTag("table"), list) {
+        items(groups, { it.first.id }) { (line, lanes) -> LineLanes(line, lanes, b.old, clock, tools, onLine = onLine) }
     }
 }
 

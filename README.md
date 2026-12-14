@@ -29,7 +29,7 @@ Home shows its stations 308 ms after a cold start. This is the median of 15 star
 
 The map has straight lines and 45° corners, like the plan on a station wall. It opens with about one kilometre around you. Your position is a dot, and a circle shows how exact it is. You can hide S-Bahn, U-Bahn, trams or buses. The map shows the lines that run today.
 
-Tap a station to see its next departures. Lines without a departure there in the next hour fade. Tap the badge of a line to see only that line, with its departures as bubbles along the route. A bubble further along the route is a later departure.
+Tap a station to see its next departures. Lines without a departure there in the next hour fade. Tap the badge of a line to see only that line, with its departures as bubbles along the route. A bubble further along the route is a later departure. A station with only one line shows these bubbles at once.
 
 ## Also included
 

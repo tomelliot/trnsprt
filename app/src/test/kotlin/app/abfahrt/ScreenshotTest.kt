@@ -188,10 +188,10 @@ class ScreenshotTest(private val theme: String) {
         val scene = Scene.build(net, MapModel.today(net, Instant.ofEpochSecond(now).atZone(app.abfahrt.data.BERLIN)), modes, MapText(ApplicationProvider.getApplicationContext(), density), id?.let { it - 1 }, focus)
         val place = at?.let { (lat, lon) -> net.place(lat, lon)!!.let { (x, y) -> Place(x, y, accuracy) } }
         val camera = MapCamera(density.density)
-        val panel = station?.let { block(it, "480 m", live(id!!), MapModel.LANES) }
+        val panel = station?.let { block(it, "480 m", live(id!!), only = 99).copy(hidden = 0) }
         val lanes = id?.let { i -> boards.board(i, now, live(i))!!.lanes.filter { it.lead(now) != null } }.orEmpty()
         val state = MapState(
-            scene, modes, id, panel, lanes, ways.associate { it.direction to Route(scene, id!! - 1, it) }, only, only?.let { db.termini(it.id) }.orEmpty(), place, locating, travel = id != null,
+            scene, modes, id, panel, lanes, ways.associate { it.direction to Route(scene, id!! - 1, it) }, only, only?.let { db.termini(it.id) }.orEmpty(), place = place, locating = locating, travel = id != null,
         )
         shoot(name) {
             MapScreen(state, camera, clock, {}, {}, {}, {}, {}, {}, {}, {}, background = EmptyCoroutineContext)
@@ -216,6 +216,11 @@ class ScreenshotTest(private val theme: String) {
     @Test fun mapStation() = map("map-station", hermannplatz, station = "Hermannplatz")
 
     @Test fun mapStationLine() = map("map-station-line", hermannplatz, station = "Hermannplatz", line = "U7")
+
+    /** Only the U4 stops here, so it is in focus from the start. */
+    @Test fun mapStationSingle() = map("map-station-single", 52.4962 to 13.3434, station = "Viktoria-Luise-Platz", line = "U4")
+
+    @Test fun mapStationTable() = map("map-station-table", 52.5219 to 13.4100, station = "Alexanderplatz")
 
     @Test fun mapStationBusy() = map("map-station-busy", 52.5219 to 13.4100, station = "Alexanderplatz", line = "U2")
 

@@ -51,6 +51,10 @@ data class MapState(
     /** The only line that stays in focus. */
     val line: Line? = null,
     val termini: List<String> = emptyList(),
+    /** True when [line] is in focus because no other line leaves the station. */
+    val alone: Boolean = false,
+    /** True until it is clear whether the station starts with one line or with the table. */
+    val choosing: Boolean = false,
     val place: Place? = null,
     val locating: Locating = Locating.SEARCHING,
     /** True when the selection came from a search and the map has to go there. */
@@ -60,7 +64,7 @@ data class MapState(
 /** What the scene depends on. */
 private data class Want(val modes: Set<Mode>, val selected: Int?, val line: Line?, val travel: Boolean)
 
-class MapModel(private val graph: AppGraph, context: Context, private val density: Density) : ViewModel() {
+class MapModel(private val graph: AppGraph, context: Context, private val density: Density, private val clock: () -> Long = { System.currentTimeMillis() / 1000 }) : ViewModel() {
     private val app = context.applicationContext
     private val prefs by lazy { app.getSharedPreferences("map", Context.MODE_PRIVATE) }
     private val _state = MutableStateFlow(MapState())
@@ -77,31 +81,31 @@ class MapModel(private val graph: AppGraph, context: Context, private val densit
     fun open(station: Int? = null) {
         opened = true
         camera.reset()
-        _state.update { it.copy(modes = saved(), selected = null, panel = null, lanes = emptyList(), routes = emptyMap(), line = null, place = null, locating = Locating.SEARCHING) }
+        _state.update { it.copy(modes = saved(), selected = null, panel = null, lanes = emptyList(), routes = emptyMap(), line = null, alone = false, choosing = station != null, place = null, locating = Locating.SEARCHING) }
         position = null
         station?.let(::show)
     }
 
     /** Selects a station from outside the map. Its modes come back when the filter hides them. */
     fun show(station: Int) {
-        _state.update { it.copy(selected = station, panel = null, lanes = emptyList(), routes = emptyMap(), line = null, travel = true) }
+        _state.update { it.copy(selected = station, panel = null, lanes = emptyList(), routes = emptyMap(), line = null, alone = false, choosing = true, travel = true) }
     }
 
     fun arrived() = _state.update { it.copy(travel = false) }
 
-    /** A line in focus stays in focus when it stops at the station. */
+    /** A line that someone put in focus stays in focus when it stops at the station. */
     fun select(station: Int?) = _state.update { s ->
         if (station != null && s.selected == station) return@update s
         val net = s.scene?.net
-        val line = s.line?.takeIf { l -> station != null && net != null && net.around(station - 1).any { l.id in net.sections[it].lines } }
-        s.copy(selected = station, panel = null, lanes = emptyList(), routes = emptyMap(), line = line, travel = false)
+        val line = s.line?.takeIf { l -> !s.alone && station != null && net != null && net.around(station - 1).any { l.id in net.sections[it].lines } }
+        s.copy(selected = station, panel = null, lanes = emptyList(), routes = emptyMap(), line = line, alone = false, choosing = station != null, travel = false)
     }
 
     /** Shows only one line. The same line again, or null, ends that. */
-    fun focus(line: Line?) = _state.update { it.copy(line = line.takeIf { l -> l != it.line }, termini = emptyList()) }
+    fun focus(line: Line?) = _state.update { it.copy(line = line.takeIf { l -> l != it.line }, termini = emptyList(), alone = false) }
 
-    /** One step back: the line first, then the station. */
-    fun undo() = _state.value.let { if (it.line != null) focus(null) else select(null) }
+    /** One step back: the line first, then the station. A line that came with the station goes with it. */
+    fun undo() = _state.value.let { if (it.line != null && !it.alone) focus(null) else select(null) }
 
     fun toggle(mode: Mode) {
         _state.update { it.copy(modes = if (mode in it.modes) it.modes - mode else it.modes + mode, line = it.line?.takeIf { l -> l.mode != mode }) }
@@ -120,7 +124,7 @@ class MapModel(private val graph: AppGraph, context: Context, private val densit
         var waysAt = 0L
         _state.map { Want(it.modes, it.selected, it.line, it.travel) }.distinctUntilChanged().collectLatest { want ->
             val (modes, selected, line, travel) = want
-            val now = System.currentTimeMillis() / 1000
+            val now = clock()
             if (selected != null && (waysFor != selected || now - waysAt > WAYS_AGE)) {
                 ways = core.db.ways(net, selected, now, now + 3600)
                 waysFor = selected
@@ -132,6 +136,12 @@ class MapModel(private val graph: AppGraph, context: Context, private val densit
             if (travel && lines.none { it.mode in modes }) {
                 _state.update { s -> s.copy(modes = s.modes + lines.map { it.mode }) }
                 return@collectLatest
+            }
+            if (selected != null && _state.value.choosing) {
+                val only = if (line == null) single(ways.map { net.lines.getValue(it.line) }, modes) else null
+                _state.update { if (it.selected == selected && it.line == line) it.copy(choosing = false, line = line ?: only, alone = only != null) else it }
+                // The line changes what the scene needs, so this runs again.
+                if (only != null) return@collectLatest
             }
             val scene = Scene.build(net, today(net), modes, write, selected?.let { it - 1 }, line?.let { setOf(it.id) } ?: lines.mapTo(HashSet()) { it.id })
             val routes = if (selected == null) emptyMap() else ways.filter { line == null || it.line == line.id }.associate { it.direction to Route(scene, selected - 1, it) }
@@ -185,15 +195,12 @@ class MapModel(private val graph: AppGraph, context: Context, private val densit
                         delay(15_000)
                     }
                 }
-                var picked: Set<Int>? = null
                 combine(core.realtime.state(id), ticks) { live, _ -> live }.collect { live ->
                     val now = System.currentTimeMillis() / 1000
                     val b = core.boards.board(id, now, live) ?: return@collect
                     val lanes = b.lanes.filter { it.lead(now) != null }
-                    val shown = HomeLogic.pick(lanes, LANES, picked, now)
-                    picked = shown.mapTo(HashSet()) { it.key }
                     val distance = position?.let { p -> core.db.distance(id, p.lat, p.lon)?.let { HomeLogic.distance(it.distance, p.exact) } }
-                    val block = Block("m$id", id, b.detail.station.name, distance, shown.toImmutableList(), b.freshness, b.old, lanes.size - shown.size)
+                    val block = Block("m$id", id, b.detail.station.name, distance, lanes.toImmutableList(), b.freshness, b.old, 0)
                     _state.update { if (it.selected == id) it.copy(panel = block, lanes = lanes) else it }
                 }
             }
@@ -201,7 +208,8 @@ class MapModel(private val graph: AppGraph, context: Context, private val densit
     }
 
     companion object {
-        const val LANES = 3
+        /** The line, when only one of the lines that leave is visible on the map. */
+        fun single(leaving: List<Line>, modes: Set<Mode>): Line? = leaving.filter { it.mode in modes }.distinct().singleOrNull()
 
         /** Seconds. */
         private const val WAYS_AGE = 900

@@ -44,6 +44,8 @@ The Symbols page in the app explains all of this. It starts with one full lane, 
 
 **Departures along a route** (`Along.kt`). The bubbles of a lane on the line itself, for one line at a time. The route is the axis: 30 dp after the station for now, then 11 dp for each minute at every zoom. No room becomes a dot on the line.
 
+**Table on the map** (`MapScreen.kt`). Name and distance stay in place, the lanes below them scroll. The height is three and a half lanes, so the cut lane shows that there are more.
+
 **Refresh on the widget.** A disc under the finger, then the arrow turns once a second until the answer is there. A struck cloud next to the time when the last try failed.
 
 **Alert.** A warning icon below the badge. A tap opens the text in place.

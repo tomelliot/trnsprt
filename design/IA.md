@@ -26,7 +26,8 @@ The map answers "what runs around here, and where does it go?". It does not repl
 
 - A visit starts with the surroundings: the width of the screen is about 2 km, with the position in the middle. The view follows the position until a finger moves the map. The round button at the bottom right goes back to this view. Without a position, the map shows the inner city.
 - The bar at the bottom has search and one switch for each of S, U, tram and bus. The switches keep their state between visits.
-- A tap on a station selects it. Its next departures open at the bottom, and the lines that do not leave there in the next hour fade.
+- A tap on a station selects it. Its next departures open at the bottom, and the lines that do not leave there in the next hour fade. The list has all lines that the filter shows, and it scrolls.
+- A station where only one visible line leaves starts with that line in focus, because a table with one line adds nothing to the map. A tap on its badge brings the table. Back leaves the station in one step.
 - A tap on a line badge, on the map or at the bottom, leaves only that line. With a station selected, its departures stand along the route, and the bottom shows the badges of all its lines to change between them. Without one, the bottom names the two ends of the line.
 - Back goes one step at a time: the line, then the station, then the map.
 - A search result that the switches would hide turns its modes on again.

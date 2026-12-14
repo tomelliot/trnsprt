@@ -134,24 +134,22 @@ private fun LazyItemScope.StationBlock(b: Block, clock: LongState, tools: Timeli
         Modifier.animateItem(tween(Motion.enterMs), tween(Motion.reorderMs, easing = Motion.reorderEasing), tween(Motion.enterMs))
             .fillMaxWidth().tap { onStation(b.stationId) }.padding(start = Space.l, end = Space.l, top = Space.m, bottom = Space.xs).testTag("station"),
     ) {
-        StationSummary(b, clock, tools)
+        StationHead(b)
+        for ((line, lanes) in b.lanes.groupBy { it.direction.line }) androidx.compose.runtime.key(line.id) { LineLanes(line, lanes, b.old, clock, tools) }
+        if (b.hidden > 0) Label("+${b.hidden}", Type.label, LocalPalette.current.inkMuted, Modifier.width(Sizes.badgeWidth).padding(bottom = Space.xs), center = true)
     }
 }
 
-/** Name, state of the data, distance and the lanes. Home and the map show the same. On the map, a line badge is a button. */
+/** Name, state of the data and distance. Home and the map show the same. */
 @Composable
-fun StationSummary(b: Block, clock: LongState, tools: TimelineTools, onLine: ((Line) -> Unit)? = null) {
+fun StationHead(b: Block) {
     val p = LocalPalette.current
-    Column {
-        Row(Modifier.fillMaxWidth().heightIn(min = 32.dp), Arrangement.spacedBy(Space.s), Alignment.CenterVertically) {
-            Row(Modifier.weight(1f), Arrangement.spacedBy(Space.s), Alignment.CenterVertically) {
-                Label(b.name, Type.title, p.ink, Modifier.weight(1f, fill = false), maxLines = 2)
-                FreshnessIcon(b.freshness)
-            }
-            if (b.distance != null) Label(b.distance, Type.label, p.inkMuted)
+    Row(Modifier.fillMaxWidth().heightIn(min = 32.dp), Arrangement.spacedBy(Space.s), Alignment.CenterVertically) {
+        Row(Modifier.weight(1f), Arrangement.spacedBy(Space.s), Alignment.CenterVertically) {
+            Label(b.name, Type.title, p.ink, Modifier.weight(1f, fill = false), maxLines = 2)
+            FreshnessIcon(b.freshness)
         }
-        for ((line, lanes) in b.lanes.groupBy { it.direction.line }) androidx.compose.runtime.key(line.id) { LineLanes(line, lanes, b.old, clock, tools, onLine = onLine) }
-        if (b.hidden > 0) Label("+${b.hidden}", Type.label, p.inkMuted, Modifier.width(Sizes.badgeWidth).padding(bottom = Space.xs), center = true)
+        if (b.distance != null) Label(b.distance, Type.label, p.inkMuted)
     }
 }
 
