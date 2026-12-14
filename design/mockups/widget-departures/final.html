@@ -1,0 +1,14 @@
+<!DOCTYPE html><html lang="de"><head><meta charset="utf-8"><meta name="viewport" content="width=412"><title>Departures widget, final</title><link rel="stylesheet" href="../kit.css"><style>body { background:#5d6b7a; padding:60px 22px } [data-theme=dark] body { background:#1d2733 } .w { width:368px; background:var(--ground); border-radius:28px; overflow:hidden; margin-bottom:20px } .ft { display:flex; align-items:center; gap:6px; height:44px; padding:0 6px 0 16px; font:var(--type-label); color:var(--ink-muted) } .ft .tap { margin-left:auto } .ft.o { color:var(--warn) }
+.w { padding-top:10px } .ln { padding:0 8px 0 14px } .lane.home { height:50px } .ax { margin-right:34px; background:linear-gradient(var(--hairline),var(--hairline)) 0 50%/100% 1px no-repeat } .scale { font:var(--type-label); margin:0 48px 0 136px; height:18px } .scale span { color:var(--ink-muted) } .ax i.t { position:absolute; top:0; bottom:0; width:1px; background:var(--hairline) } .pip { font-size:16px } .pip.lead { font-size:19px; height:34px; margin-top:-17px; padding:0 7px }
+</style></head><body><script type="module">/* Lanes on a clock axis. Bubbles show the minute, the scale shows the hour, so nothing goes wrong between redraws. */
+import * as k from "../kit.js"
+const R = [k.favourites[0].rows[1], k.favourites[0].rows[2], k.favourites[0].rows[3], k.favourites[1].rows[0]]
+const st = ["Eberswalder Str.", "Eberswalder Str.", "Eberswalder Str.", "Schönhauser Allee"]
+const ok = (r) => r.deps.filter((d) => !d.x && !d.gone)
+const cl = (m) => { const t = 21 * 60 + 42 + m; return `${Math.floor(t / 60)}:${String(t % 60).padStart(2, "0")}` }
+const foot = (old) => `<div class="ft ${old ? "o" : ""}">${old ? k.ic("history") + "21:20" : "21:42"}<span class="tap">${k.ic("refresh")}</span></div>`
+const HOURS = [0, 18], hour = (m) => m ? '22' : '21'
+const lane = (r, old) => { const f = k.lead(r.deps), l = k.lines[r.line]; return `<div class="ln"><div class="lane home"><div class="who">${k.badge(r.line)}<span class="dir">${r.dir}</span></div><div class="ax ${old ? 'old' : ''}">${HOURS.map((m) => `<i class="t" style="left:${m/30*100}%"></i>`).join('')}${[...r.deps].reverse().map((d) => `<span class="pip ${d === f ? 'lead' : ''} ${d.x ? 'x' : d.live ? 'l' : 's'}" style="left:${d.m/30*100}%;--bg:#${l.bg};--fg:#${l.fg}">${':' + cl(d.m).slice(3)}${d.x ? k.ic('cancel','cue tag') : ''}</span>`).join('')}</div></div></div>` }
+const w = (old) => `<div class="w"><div class="scale">${HOURS.map((m) => `<span style="left:${m/30*100}%">${hour(m)}</span>`).join('')}</div>${R.map((r) => lane(r, old)).join('')}${foot(old)}</div>`
+document.body.innerHTML = w() + w(1)
+</script></body></html>

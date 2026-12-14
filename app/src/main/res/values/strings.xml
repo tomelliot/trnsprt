@@ -1,0 +1,5 @@
+<resources>
+    <string name="app_name">Abfahrt</string>
+    <string name="widget_departures">Departures</string>
+    <string name="widget_shortcut">Stations</string>
+</resources>

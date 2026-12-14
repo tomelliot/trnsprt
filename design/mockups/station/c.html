@@ -1,0 +1,11 @@
+<!DOCTYPE html><html lang="de"><head><meta charset="utf-8"><meta name="viewport" content="width=412"><title>T</title><link rel="stylesheet" href="../kit.css"><style>
+/* C. Swim lanes: an hour from left to right, one lane per direction. */
+h1 { font:var(--type-title); flex:1 } .bar { display:flex; align-items:center; padding:0 4px; } main { padding:0 16px }
+.lane { display:grid; grid-template-columns:112px 1fr; gap:8px; align-items:center; height:42px } .who { display:flex; gap:6px; align-items:center } .who .ell { font:var(--type-micro) } .who .badge { min-width:38px }
+.ax { position:relative; height:42px; border-left:2px solid var(--ink); background:repeating-linear-gradient(90deg,transparent 0 calc(25% - 1px),var(--hairline) calc(25% - 1px) 25%) }
+.p { position:absolute; top:7px; min-width:28px; height:28px; border-radius:14px; background:var(--bg); color:var(--fg); display:grid; place-items:center; font:var(--type-label); transform:translateX(-4px) } .p.s { background:var(--ground); color:var(--ink-muted); box-shadow:inset 0 0 0 1.5px var(--ink-faint) } .p.x { background:var(--ground); color:var(--ink-faint); text-decoration:line-through } .p.g { opacity:.4; left:-12px!important }
+</style></head><body><script type="module">
+import * as k from '../kit.js'
+const pip = (r, d) => { const l = k.lines[r.line]; return `<span class="p ${d.x?'x':d.gone?'g':d.live?'':'s'}" style="left:${d.m/48*100}%;--bg:#${l.bg};--fg:#${l.fg}">${d.m}</span>` }
+k.chrome(`<div class="bar"><span class="tap">${k.ic("arrow_back","action")}</span><h1 class="ell">Alexanderplatz</h1><span class="tap">${k.ic("star","action filled")}</span></div><main>${k.alex.flatMap((l) => l.rows).map((r) => `<div class="lane"><div class="who">${k.badge(r.line)}<span class="ell">${r.dir}</span></div><div class="ax">${r.deps.map((d) => pip(r, d)).join('')}</div></div>`).join('')}</main>`)
+</script></body></html>

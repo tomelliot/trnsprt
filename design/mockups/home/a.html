@@ -1,0 +1,11 @@
+<!DOCTYPE html><html lang="de"><head><meta charset="utf-8"><meta name="viewport" content="width=412"><title>T</title><link rel="stylesheet" href="../kit.css"><style>
+/* A. Board: no cards. The whole phone is one departure board; a station is a thin heading. */
+h2 { font: var(--type-title); } .st { display:flex; align-items:center; gap:8px; padding:14px 16px 4px; } .st .d { margin-left:auto; display:flex; gap:4px; align-items:center; font:var(--type-label); color:var(--ink-muted); }
+.row { display:grid; grid-template-columns:46px 1fr auto 78px; gap:10px; align-items:center; height:44px; padding:0 8px 0 16px; border-top:1px solid var(--hairline); } .nx { display:flex; gap:9px; }
+.t { font-size:28px; } .bar { display:flex; align-items:center; padding:0 4px 0 16px; height:48px; } .bar .ic { color:var(--ink) } .bar .sp { margin-left:auto }
+</style></head><body><script type="module">
+import * as k from '../kit.js'
+const row = (r) => `<div class="row ${r.deps[0].gone ? '' : ''}">${k.badge(r.line)}<span class="ell">${r.dir}</span><span class="nx">${r.deps.slice(1,3).map(k.next).join('')}</span>${k.time(r.deps[0])}</div>`
+const st = (s) => `<div class="st"><h2 class="ell">${s.name}</h2>${k.cue(s.state)}<span class="d">${s.dist} m ${k.arrow(s.brg)}</span></div>${s.rows.map(row).join('')}`
+k.chrome(`<div class="bar">${k.ic('star','action filled')}<span class="sp"></span><span class="tap">${k.ic('search','action')}</span><span class="tap">${k.ic('info','action')}</span></div>` + k.favourites.map(st).join('') + `<div class="bar" style="margin-top:8px">${k.ic('near_me','action filled')}</div>` + k.nearby.map(st).join(''))
+</script></body></html>

@@ -1,0 +1,204 @@
+{
+ "normalize": [
+  {
+   "in": "S+U Alexanderplatz Bhf (Berlin)",
+   "out": "alexanderplatz",
+   "long": "alexanderplatz"
+  },
+  {
+   "in": "S+U Berlin Hauptbahnhof",
+   "out": "hauptbahnhof",
+   "long": "hauptbahnhof"
+  },
+  {
+   "in": "U Kottbusser Tor (Berlin) [Reichenberger Str.]",
+   "out": "kottbusser tor",
+   "long": "kottbusser tor"
+  },
+  {
+   "in": "Warschauer Straße",
+   "out": "warschauer strasse",
+   "long": "warschauer strasse"
+  },
+  {
+   "in": "S+U Warschauer Str. (Berlin)",
+   "out": "warschauer str",
+   "long": "warschauer str"
+  },
+  {
+   "in": "Köpenick",
+   "out": "kopenick",
+   "long": "koepenick"
+  },
+  {
+   "in": "koepenick",
+   "out": "koepenick",
+   "long": "koepenick"
+  },
+  {
+   "in": "S Köpenick/Elcknerplatz (Berlin)",
+   "out": "kopenick elcknerplatz",
+   "long": "koepenick elcknerplatz"
+  },
+  {
+   "in": "Berlin, Schönhauser Allee/Bornholmer Str.",
+   "out": "schonhauser allee bornholmer str",
+   "long": "schoenhauser allee bornholmer str"
+  },
+  {
+   "in": "U Märkisches Museum (Berlin)",
+   "out": "markisches museum",
+   "long": "maerkisches museum"
+  },
+  {
+   "in": "Berliner Str.",
+   "out": "berliner str",
+   "long": "berliner str"
+  },
+  {
+   "in": "Berlin",
+   "out": "berlin",
+   "long": "berlin"
+  },
+  {
+   "in": "S",
+   "out": "s",
+   "long": "s"
+  },
+  {
+   "in": "U",
+   "out": "u",
+   "long": "u"
+  },
+  {
+   "in": "s+u",
+   "out": "u",
+   "long": "u"
+  },
+  {
+   "in": "u ale",
+   "out": "ale",
+   "long": "ale"
+  },
+  {
+   "in": "S+U Yorckstr. (Großgörschenstr.) (Berlin)",
+   "out": "yorckstr grossgorschenstr",
+   "long": "yorckstr grossgoerschenstr"
+  },
+  {
+   "in": "  ",
+   "out": "",
+   "long": ""
+  },
+  {
+   "in": "",
+   "out": "",
+   "long": ""
+  },
+  {
+   "in": "Müllerstr.",
+   "out": "mullerstr",
+   "long": "muellerstr"
+  },
+  {
+   "in": "Café Moskau",
+   "out": "cafe moskau",
+   "long": "cafe moskau"
+  },
+  {
+   "in": "U Kurt-Schumacher-Platz (Berlin)",
+   "out": "kurt schumacher platz",
+   "long": "kurt schumacher platz"
+  },
+  {
+   "in": "Bhf",
+   "out": "bhf",
+   "long": "bhf"
+  },
+  {
+   "in": "Straße des 17. Juni",
+   "out": "strasse des 17 juni",
+   "long": "strasse des 17 juni"
+  },
+  {
+   "in": "S Messe Nord/ZOB (Berlin)",
+   "out": "messe nord zob",
+   "long": "messe nord zob"
+  },
+  {
+   "in": "Zoologischer Garten",
+   "out": "zoologischer garten",
+   "long": "zoologischer garten"
+  },
+  {
+   "in": "S+U  Zoologischer   Garten Bhf",
+   "out": "zoologischer garten",
+   "long": "zoologischer garten"
+  },
+  {
+   "in": "GROSSE FRANKFURTER",
+   "out": "grosse frankfurter",
+   "long": "grosse frankfurter"
+  },
+  {
+   "in": "Ü",
+   "out": "u",
+   "long": "ue"
+  },
+  {
+   "in": "U2",
+   "out": "u2",
+   "long": "u2"
+  }
+ ],
+ "direction": [
+  {
+   "in": "Pankow",
+   "out": "pankow"
+  },
+  {
+   "in": "S+U Pankow (Berlin)",
+   "out": "pankow"
+  },
+  {
+   "in": "Hermannstraße",
+   "out": "hermannstr"
+  },
+  {
+   "in": "S+U Hermannstr. (Berlin)",
+   "out": "hermannstr"
+  },
+  {
+   "in": "S+U Zoologischer Garten via Potsdamer Platz",
+   "out": "zoologischer garten"
+  },
+  {
+   "in": "S+U Zoologischer Garten Bhf (Berlin)",
+   "out": "zoologischer garten"
+  },
+  {
+   "in": "Reimerweg (Berlin) [Endstelle]",
+   "out": "reimerweg"
+  },
+  {
+   "in": "Berlin, Reimerweg",
+   "out": "reimerweg"
+  },
+  {
+   "in": "Ringbahn S 41",
+   "out": "ringbahn s 41"
+  },
+  {
+   "in": "Via Mala",
+   "out": "via mala"
+  },
+  {
+   "in": "Flughafen BER",
+   "out": "flughafen ber"
+  },
+  {
+   "in": "Straße",
+   "out": "str"
+  }
+ ]
+}

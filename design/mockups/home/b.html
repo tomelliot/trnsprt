@@ -1,0 +1,13 @@
+<!DOCTYPE html><html lang="de"><head><meta charset="utf-8"><meta name="viewport" content="width=412"><title>T</title><link rel="stylesheet" href="../kit.css"><style>
+/* B. Tiles: one card per station, one tile per direction. The number is the interface. */
+h2 { font: var(--type-title); } main { padding:0 12px; display:grid; gap:12px; } .card { background:var(--surface); border-radius:16px; padding:12px; }
+.st { display:flex; align-items:center; gap:8px; margin-bottom:10px } .st .d { margin-left:auto; display:flex; gap:4px; align-items:center; font:var(--type-label); color:var(--ink-muted); }
+.g { display:grid; grid-template-columns:1fr 1fr; gap:8px; } .tile { background:var(--ground); border-radius:12px; padding:10px; display:grid; gap:6px; } .top { display:flex; justify-content:space-between; align-items:center }
+.t { font-size:40px; line-height:40px } .nx { display:flex; gap:10px; } .dir { font:var(--type-label); } .fab { position:fixed; right:16px; bottom:28px; width:56px; height:56px; border-radius:16px; background:var(--ink); color:var(--ground); display:grid; place-items:center; }
+.one { grid-column: span 2 }
+</style></head><body><script type="module">
+import * as k from '../kit.js'
+const tile = (r, i, a) => `<div class="tile ${a.length % 2 && i === a.length - 1 ? 'one' : ''}"><div class="top">${k.badge(r.line)}${k.time(r.deps[0])}</div><div class="dir ell">${r.dir}</div><div class="nx">${r.deps.slice(1,3).map(k.next).join('')}</div></div>`
+const st = (s) => `<section class="card"><div class="st"><h2 class="ell">${s.name}</h2>${k.cue(s.state)}<span class="d">${s.dist} m ${k.arrow(s.brg)}</span></div><div class="g">${s.rows.map(tile).join('')}</div></section>`
+k.chrome(`<main style="padding-top:8px">${[...k.favourites, ...k.nearby].map(st).join('')}</main><div class="fab">${k.ic('search','action')}</div>`)
+</script></body></html>

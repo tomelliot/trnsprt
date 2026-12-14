@@ -1,0 +1,13 @@
+<!DOCTYPE html><html lang="de"><head><meta charset="utf-8"><meta name="viewport" content="width=412"><meta name="states" content="default,loading,stale,error"><title>Station, final</title><link rel="stylesheet" href="../kit.css"><style>
+h1 { font: var(--type-title); } .bar { display: flex; align-items: center; gap: 8px; padding: 0 4px } .bar .tap:last-child { margin-left: auto }
+main { padding: 0 0 96px 16px } .ln { display: grid; grid-template-columns: 46px 1fr; gap: 10px; padding: 6px 0; border-top: 1px solid var(--hairline) } .ln .b { display: grid; align-content: center; justify-items: center; gap: 8px } .ln .b .ic { color: var(--warn); font-size: 20px }
+.lane.station { grid-template-columns: 90px 1fr } .fav { position: absolute; right: -22px; top: 50%; margin-top: -8px; font-size: 16px }
+.dir { display: flex } .al { grid-column: 1 / -1; background: var(--warn-ground); margin: 2px 16px 6px 0; padding: 10px 12px; border-radius: 12px; font: var(--type-body) }
+.scale { margin: 0 22px 2px 174px } .strip { position: fixed; left: 0; right: 0; bottom: 0; height: 80px; padding: 0 16px 20px; background: var(--surface); border-top: 1px solid var(--hairline); display: flex; align-items: center; gap: 2px; overflow: hidden } .strip .tap { width: 50px }
+</style></head><body><script type="module">
+import * as k from '../kit.js'
+const s = k.state
+const fav = (r) => r.line === 'U2' && r.dir === 'Pankow' ? `<i class="ic cue" style="font-size:13px;vertical-align:-2px">star</i> ` : ''
+const lane = (r) => `<div class="lane station"><div class="dir" style="display:-webkit-box">${fav(r)}${r.dir}</div>${k.axis(r, 30, { loading: s === 'loading' && r.line.startsWith('M'), cls: s === 'stale' ? 'old' : '' })}</div>`
+k.chrome(`<div class="bar"><span class="tap">${k.ic('arrow_back', 'action')}</span><h1>Alexanderplatz</h1>${k.cue(s)}<span class="tap">${k.ic('star', 'action filled')}</span></div>${k.scale([10, 20, 30], 30)}<main>${k.alex.map((l) => `<div class="ln"><div class="b">${k.badge(l.line)}${l.alert ? k.ic('warning') : ''}</div><div>${l.rows.map(lane).join('')}</div>${l.alert ? `<div class="al">${l.alert}</div>` : ''}</div>`).join('')}</main><div class="strip">${k.alex.map((l) => `<span class="tap">${k.badge(l.line)}</span>`).join('')}</div>`)
+</script></body></html>

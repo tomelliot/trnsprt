@@ -1,0 +1,11 @@
+<!DOCTYPE html><html lang="de"><head><meta charset="utf-8"><meta name="viewport" content="width=412"><title>T</title><link rel="stylesheet" href="../kit.css"><style>
+/* A. Line ledger: line first, then its two directions. A fixed place for every line. */
+h1 { font:var(--type-title); flex:1 } .bar { display:flex; align-items:center; padding:0 4px; } main { padding:0 12px 40px; display:grid; gap:8px }
+.ln { background:var(--surface); border-radius:16px; display:grid; grid-template-columns:62px 1fr; padding:4px 0 } .ln .b { padding:16px 0 0 10px; display:grid; gap:10px; align-content:start; justify-items:center } .ln .b .ic { color:var(--warn) }
+.row { display:grid; grid-template-columns:1fr 76px 40px; align-items:center; height:60px } .row + .row { border-top:1px solid var(--hairline) } .nx { display:flex; gap:12px; margin-top:2px } .al { grid-column:1/-1; background:var(--warn-ground); margin:4px 12px 8px; padding:10px 12px; border-radius:10px; font:var(--type-body); }
+.star { color:var(--ink-faint); display:grid; place-items:center; height:48px } .gone-row .nx { opacity:1 }
+</style></head><body><script type="module">
+import * as k from '../kit.js'
+const row = (r, i) => { const d = r.deps.filter((x) => !x.gone); return `<div class="row"><div style="min-width:0"><div class="ell">${r.dir}</div><div class="nx">${d.slice(1).map(k.next).join('')}</div></div>${k.time(d[0])}<span class="star">${k.ic('star', i ? 'action' : 'action')}</span></div>` }
+k.chrome(`<div class="bar"><span class="tap">${k.ic("arrow_back","action")}</span><h1 class="ell">Alexanderplatz</h1><span class="tap">${k.ic("star","action filled")}</span></div><main>${k.alex.map((l) => `<section class="ln"><div class="b">${k.badge(l.line)}${l.alert ? k.ic('warning') : ''}</div><div>${l.rows.map(row).join('')}</div>${l.alert ? `<div class="al">${l.alert}</div>` : ''}</section>`).join('')}</main>`)
+</script></body></html>

@@ -1,0 +1,131 @@
+{
+ "_comment": "Line colours missing from the VBB feed. Tram values: published VBB line colours (vbb-line-colors 1.0.5, ISC), identical to line.color in the VBB REST API. Bus value: BVG bus purple. S45 is absent from some feeds. Text is black where white falls below 2.5:1.",
+ "tram": {
+  "M1": {
+   "bg": "63B9E9",
+   "fg": "000000"
+  },
+  "M2": {
+   "bg": "7AB929",
+   "fg": "000000"
+  },
+  "M4": {
+   "bg": "CA1214",
+   "fg": "FFFFFF"
+  },
+  "M5": {
+   "bg": "C8893B",
+   "fg": "FFFFFF"
+  },
+  "M6": {
+   "bg": "005695",
+   "fg": "FFFFFF"
+  },
+  "M8": {
+   "bg": "EE7203",
+   "fg": "FFFFFF"
+  },
+  "M10": {
+   "bg": "007B3D",
+   "fg": "FFFFFF"
+  },
+  "M13": {
+   "bg": "00A092",
+   "fg": "FFFFFF"
+  },
+  "M17": {
+   "bg": "A6422A",
+   "fg": "FFFFFF"
+  },
+  "12": {
+   "bg": "8870AB",
+   "fg": "FFFFFF"
+  },
+  "16": {
+   "bg": "007FAB",
+   "fg": "FFFFFF"
+  },
+  "18": {
+   "bg": "D6AD00",
+   "fg": "000000"
+  },
+  "21": {
+   "bg": "BC90C1",
+   "fg": "FFFFFF"
+  },
+  "27": {
+   "bg": "CB621A",
+   "fg": "FFFFFF"
+  },
+  "37": {
+   "bg": "815238",
+   "fg": "FFFFFF"
+  },
+  "50": {
+   "bg": "EB9000",
+   "fg": "000000"
+  },
+  "60": {
+   "bg": "009BD9",
+   "fg": "FFFFFF"
+  },
+  "61": {
+   "bg": "E30613",
+   "fg": "FFFFFF"
+  },
+  "62": {
+   "bg": "00512D",
+   "fg": "FFFFFF"
+  },
+  "63": {
+   "bg": "EE7203",
+   "fg": "FFFFFF"
+  },
+  "67": {
+   "bg": "DD6CA6",
+   "fg": "FFFFFF"
+  },
+  "68": {
+   "bg": "65B32E",
+   "fg": "FFFFFF"
+  },
+  "87": {
+   "bg": "C00606",
+   "fg": "FFFFFF"
+  },
+  "88": {
+   "bg": "00A01F",
+   "fg": "FFFFFF"
+  },
+  "89": {
+   "bg": "FF2E17",
+   "fg": "FFFFFF"
+  }
+ },
+ "suburban": {
+  "S45": {
+   "bg": "CD9C53",
+   "fg": "FFFFFF"
+  }
+ },
+ "subway": {},
+ "bus": {},
+ "mode_default": {
+  "bus": {
+   "bg": "95276E",
+   "fg": "FFFFFF"
+  },
+  "tram": {
+   "bg": "BE1414",
+   "fg": "FFFFFF"
+  },
+  "subway": {
+   "bg": "115D91",
+   "fg": "FFFFFF"
+  },
+  "suburban": {
+   "bg": "008D4F",
+   "fg": "FFFFFF"
+  }
+ }
+}

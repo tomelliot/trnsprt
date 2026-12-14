@@ -1,0 +1,13 @@
+.gradle/
+build/
+.kotlin/
+local.properties
+keystore/
+*.apk
+.DS_Store
+.idea/
+node_modules/
+tools/build-transit/cache/
+tools/build-transit/.venv/
+tools/build-transit/.pytest_cache/
+__pycache__/
