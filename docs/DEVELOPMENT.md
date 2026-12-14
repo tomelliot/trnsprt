@@ -1,6 +1,6 @@
 # Development
 
-How to build, test and release Abfahrt. The name is a placeholder. What the app does is in the [README](../README.md).
+How to build, test and release Abfahrt. What the app does is in the [README](../README.md).
 
 ## Build and install
 
