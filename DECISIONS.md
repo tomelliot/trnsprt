@@ -20,6 +20,7 @@ Latest stable on 13 December 2026: AGP 9.5.3 (Kotlin support built in), Gradle 9
 | Favourites | One direction of one line. Favourites of one stop share a block on Home. There is no favourite for a whole station, which replaces the brief |
 | One trip, two stops of a station | Counts once when the calls are at most 5 minutes apart. Both the pipeline and the matcher do this. Without it 212 stations showed the same bus twice |
 | Symbols page | Linked only from the first row of About. One full lane first, then each mark alone, grouped by place |
+| Line highlight on the map | A station shows the normal lanes and fades other lines. One line shows its departures along its route. Bubbles for all lines at once were tried: at Alexanderplatz 36 departures kept their number and 40 became dots, and 15 of the 24 next departures were among the dots. Arrival times at the following stops were tried too and dropped |
 | Launcher icon | Same family as the dctnry icon. Option B of `design/logo/sheet.png`: a `t` with the umlaut on the right |
 
 ## Transit data
@@ -37,14 +38,15 @@ Latest stable on 13 December 2026: AGP 9.5.3 (Kotlin support built in), Gradle 9
 
 - **Station IDs**: the API uses the same stop IDs as the feed. The fixtures of 26 stations match in 1465 of 1465 departures. The pipeline stores the ID to query per station. 35 stations need two queries.
 - **Product filters** work on the departures endpoint but are missing from its OpenAPI file. The client uses them.
-- **Rate**: the service allows 100 requests a minute. The app stays below 80, sends 3 at once, and never asks for a station twice within 30 s. It backs off from 5 s to 5 min on 429, 5xx and timeouts, and follows `Retry-After`.
+- **Rate**: the service allows 100 requests a minute. The app stays below 80, sends 3 at once, and never asks for a station twice within 30 s. It backs off from 5 s to 5 min on 429, 5xx and timeouts, and follows `Retry-After`. A tap on refresh skips the pause after a timeout, but not one after an HTTP error.
+- **Time limit**: 7 s for an answer. It was 4 s, and the service sometimes needed longer.
 - **Stale** after 45 s without a successful refresh. After 10 min the app shows the timetable only.
 - **Alerts** show disruptions and planned work. General notes and lift notices are left out.
 - **Provider switch**: Gradle property `realtime` (`vbb` or `fake`). Product flavours would split `assembleRelease` in two.
 
 ## App
 
-- **No navigation library**: four screens and a list of strings.
+- **No navigation library**: five screens and a list of strings.
 - **The timeline is one drawing per lane.** It reads the clock and the scroll position while drawing, so a tick never recomposes.
 - **Dense lanes**: a service without room for its number becomes a dot under the axis.
 - **Home shows at most 4 directions per nearby station**, the soonest ones. The choice holds until one of them runs empty, so lanes do not swap on every refresh.
@@ -52,8 +54,21 @@ Latest stable on 13 December 2026: AGP 9.5.3 (Kotlin support built in), Gradle 9
 - **Favourites** are stored by name and place in a JSON file, and matched again when the feed changes. A favourite without a match stays in the list with a warning icon and a button to remove it.
 - **Typeface**: Sofia Sans Semi Condensed (OFL), subset to Latin, 80 kB. It has tabular figures and fits long station names.
 
+## Network map
+
+- **Schematic, computed from the feed.** `network.py` in the pipeline finds which station follows which, gives each section one of eight directions, places the stations near their true distances and orders parallel lines. Nothing is drawn by hand, so each new timetable brings its own map.
+- **Own drawing, not SVG.** Android has no SVG renderer, and a picture of the whole city would be redrawn at every zoom. A background thread turns the visible lines into triangles for 1.8 screens. While the map moves, the graphics processor only moves and scales them. Names, badges and the position are drawn for each frame, because they keep their size.
+- **Names never blink.** The zoom from which a name has room is computed once for the whole city. Names appear while the map gets larger and stay on their side of the station.
+- **Position**: the stations are not on their true places, so the position moves along with the stations around it. The circle is the uncertainty of the fix. Both are ink, because colours belong to the lines.
+- **The map shows the lines of today.** Each section has the days on which it is in use. Night buses belong to the day before until 4:00.
+- **Buses share one stroke** in purple. With a stroke for each of them, the streets in the centre would be wider than the blocks.
+
+- **The route of a line at a station** comes from the timetable on the phone. Each trip pattern has the minutes to each stop, so walking from neighbour to neighbour along the pattern gives the way to the terminus. The most frequent pattern of the next hour stands for its direction.
+
 ## Widgets
 
 - **Clock times, not minutes.** Android does not redraw a widget every minute, and a wrong "3 min" is worse than `:32`.
 - **Lanes are drawn as pictures**, one for light and one for dark. Widgets have no canvas and no custom fonts.
+- **Refresh** sends a broadcast to a receiver of the app. Glance creates an `ActionCallback` by reflection, and R8 removes its constructor, so the button did nothing in release builds.
+- **Feedback of refresh**: a disc while the finger is down, then the arrow turns until the answer is there, for at least 1.5 s. The arrow is an indeterminate progress bar, one of the few views that can move in a widget. A struck cloud next to the time means that the last try failed.
 - **Redraw** when the next departure has left, when the live data turns 10 min old, and at least every 5 min. The alarm is exact and does not wake the phone. `USE_EXACT_ALARM` is fine because the app is not in a store.
