@@ -194,7 +194,7 @@ class MainActivity : ComponentActivity() {
         }
         HomeScreen(
             state, clock, { push("$STATION$it") }, { push(SEARCH) }, { openMap() }, { push(ABOUT) },
-            onLocation = ::requestLocation, onForget = { home.forget(it) }, list = list,
+            onLocation = ::requestLocation, onForget = { home.forget(it) }, list = list, onRefresh = home::refresh,
         )
     }
 
@@ -211,7 +211,7 @@ class MainActivity : ComponentActivity() {
         val state by model.state.collectAsStateWithLifecycle()
         WhileVisible(model, state = Lifecycle.State.STARTED) { model.run() }
         WhileVisible(model) { model.poll() }
-        StationScreen(state, rememberClock(), ::back, { openMap(id) }, model::toggle)
+        StationScreen(state, rememberClock(), ::back, { openMap(id) }, model::toggle, model::refresh)
     }
 
     @Composable
@@ -255,7 +255,7 @@ class MainActivity : ComponentActivity() {
         WhileVisible { map.board() }
         MapScreen(
             state, map.camera, rememberClock(), ::back, { push(SEARCH) }, { push("$STATION$it") }, map::select, map::toggle, map::arrived, map::focus,
-            onLocation = ::requestLocation,
+            onLocation = ::requestLocation, onRefresh = map::refresh,
         )
     }
 

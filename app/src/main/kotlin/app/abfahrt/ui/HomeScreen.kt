@@ -30,6 +30,8 @@ import androidx.compose.animation.core.tween
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
+import kotlinx.coroutines.launch
 import androidx.compose.runtime.LongState
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -63,8 +65,11 @@ fun HomeScreen(
     onLocation: () -> Unit,
     onForget: (Favourite) -> Unit,
     list: LazyListState = rememberLazyListState(),
+    onRefresh: suspend () -> Unit = {},
 ) {
     val p = LocalPalette.current
+    val scope = rememberCoroutineScope()
+    val tap: () -> Unit = remember(onRefresh) { { scope.launch { onRefresh() } } }
     val tools = rememberTimelineTools()
     // A better position can put another section first. Someone at the top of the list stays at the top.
     val first = (if (state.favouritesFirst) state.favourites.firstOrNull() else state.nearby.firstOrNull())?.key
@@ -75,30 +80,33 @@ fun HomeScreen(
     // Tells the test scripts when the list and the position have come to rest.
     val ready = state.loaded && state.locating != Locating.SEARCHING && state.locating != Locating.REFINING
     Column(Modifier.fillMaxSize().background(p.ground).testTag(if (ready) "homeReady" else "homeWaiting")) {
-        LazyColumn(
-            Modifier.weight(1f).unfold(Unit, on = returning).fillMaxWidth().testTag("home"),
-            list,
-            PaddingValues(top = WindowInsets.statusBars.asPaddingValues().calculateTopPadding() + Space.s, bottom = Space.xl),
-        ) {
-            val favourites: LazyListScope.() -> Unit = {
-                if (state.favourites.isNotEmpty() || state.lost.isNotEmpty()) item("star", "section") { Section(R.drawable.ic_star, tools) }
-                items(state.favourites, { it.key }, { "block" }) { StationBlock(it, clock, tools, onStation) }
-                items(state.lost, { "lost:${it.stationName}:${it.line}:${it.side}" }, { "lost" }) { LostFavourite(it, onForget) }
+        val top = WindowInsets.statusBars.asPaddingValues().calculateTopPadding()
+        PullRefresh(onRefresh, Modifier.weight(1f).fillMaxWidth(), top) {
+            LazyColumn(
+                Modifier.fillMaxSize().unfold(Unit, on = returning).testTag("home"),
+                list,
+                PaddingValues(top = top + Space.s, bottom = Space.xl),
+            ) {
+                val favourites: LazyListScope.() -> Unit = {
+                    if (state.favourites.isNotEmpty() || state.lost.isNotEmpty()) item("star", "section") { Section(R.drawable.ic_star, tools) }
+                    items(state.favourites, { it.key }, { "block" }) { StationBlock(it, clock, tools, onStation, tap) }
+                    items(state.lost, { "lost:${it.stationName}:${it.line}:${it.side}" }, { "lost" }) { LostFavourite(it, onForget) }
+                }
+                val nearby: LazyListScope.() -> Unit = {
+                    val waiting = state.locating == Locating.SEARCHING && state.nearby.isEmpty()
+                    if (waiting || state.nearby.isNotEmpty()) item("near", "section") { Section(R.drawable.ic_my_location, tools, pulse = state.locating == Locating.SEARCHING || state.locating == Locating.REFINING) }
+                    if (waiting) items(3, { "wait$it" }, { "wait" }) { BlockSkeleton(it) }
+                    items(state.nearby, { it.key }, { "block" }) { StationBlock(it, clock, tools, onStation, tap) }
+                }
+                if (state.favouritesFirst) {
+                    favourites()
+                    nearby()
+                } else {
+                    nearby()
+                    favourites()
+                }
+                if (state.loaded && (state.locating == Locating.OFF || state.locating == Locating.FAILED)) item("location", "location") { LocationRow(onLocation) }
             }
-            val nearby: LazyListScope.() -> Unit = {
-                val waiting = state.locating == Locating.SEARCHING && state.nearby.isEmpty()
-                if (waiting || state.nearby.isNotEmpty()) item("near", "section") { Section(R.drawable.ic_my_location, tools, pulse = state.locating == Locating.SEARCHING || state.locating == Locating.REFINING) }
-                if (waiting) items(3, { "wait$it" }, { "wait" }) { BlockSkeleton(it) }
-                items(state.nearby, { it.key }, { "block" }) { StationBlock(it, clock, tools, onStation) }
-            }
-            if (state.favouritesFirst) {
-                favourites()
-                nearby()
-            } else {
-                nearby()
-                favourites()
-            }
-            if (state.loaded && (state.locating == Locating.OFF || state.locating == Locating.FAILED)) item("location", "location") { LocationRow(onLocation) }
         }
         BottomBar(state.timetableEnding, onSearch, onMap, onAbout)
     }
@@ -129,25 +137,25 @@ private fun LazyItemScope.BlockSkeleton(index: Int) {
 }
 
 @Composable
-private fun LazyItemScope.StationBlock(b: Block, clock: LongState, tools: TimelineTools, onStation: (Int) -> Unit) {
+private fun LazyItemScope.StationBlock(b: Block, clock: LongState, tools: TimelineTools, onStation: (Int) -> Unit, onRefresh: () -> Unit) {
     Column(
         Modifier.animateItem(tween(Motion.enterMs), tween(Motion.reorderMs, easing = Motion.reorderEasing), tween(Motion.enterMs))
             .fillMaxWidth().tap { onStation(b.stationId) }.padding(start = Space.l, end = Space.l, top = Space.m, bottom = Space.xs).testTag("station"),
     ) {
-        StationHead(b)
+        StationHead(b, onRefresh)
         for ((line, lanes) in b.lanes.groupBy { it.direction.line }) androidx.compose.runtime.key(line.id) { LineLanes(line, lanes, b.old, clock, tools) }
         if (b.hidden > 0) Label("+${b.hidden}", Type.label, LocalPalette.current.inkMuted, Modifier.width(Sizes.badgeWidth).padding(bottom = Space.xs), center = true)
     }
 }
 
-/** Name, state of the data and distance. Home and the map show the same. */
+/** Name, state of the data and distance. Home and the map show the same. A tap on the state of the data calls [onRefresh]. */
 @Composable
-fun StationHead(b: Block) {
+fun StationHead(b: Block, onRefresh: (() -> Unit)? = null) {
     val p = LocalPalette.current
     Row(Modifier.fillMaxWidth().heightIn(min = 32.dp), Arrangement.spacedBy(Space.s), Alignment.CenterVertically) {
         Row(Modifier.weight(1f), Arrangement.spacedBy(Space.s), Alignment.CenterVertically) {
             Label(b.name, Type.title, p.ink, Modifier.weight(1f, fill = false), maxLines = 2)
-            FreshnessIcon(b.freshness)
+            FreshnessIcon(b.freshness, onRefresh = onRefresh)
         }
         if (b.distance != null) Label(b.distance, Type.label, p.inkMuted)
     }

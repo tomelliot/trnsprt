@@ -147,6 +147,7 @@ fun MapScreen(
     onArrived: () -> Unit,
     onLine: (Line?) -> Unit,
     onLocation: () -> Unit,
+    onRefresh: suspend () -> Unit = {},
     background: CoroutineContext = Dispatchers.Default,
 ) {
     val p = LocalPalette.current
@@ -194,7 +195,7 @@ fun MapScreen(
                         camera.goHome(state.place?.let { it.x to it.y }, scope)
                     }
                 }
-                Panel(state, clock, onStation, onLine)
+                Panel(state, clock, onStation, onLine) { scope.launch { onRefresh() } }
             }
         }
         Bar {
@@ -244,7 +245,7 @@ private fun Filter(modes: Set<Mode>, onMode: (Mode) -> Unit) {
 
 /** What is selected: a station, a line, or a line at a station. A tap opens the station. */
 @Composable
-private fun Panel(state: MapState, clock: LongState, onStation: (Int) -> Unit, onLine: (Line?) -> Unit) {
+private fun Panel(state: MapState, clock: LongState, onStation: (Int) -> Unit, onLine: (Line?) -> Unit, onRefresh: () -> Unit) {
     val p = LocalPalette.current
     val tools = rememberTimelineTools()
     val open = if (state.selected != null) state.panel != null && !state.choosing else state.line != null && state.termini.isNotEmpty()
@@ -265,10 +266,10 @@ private fun Panel(state: MapState, clock: LongState, onStation: (Int) -> Unit, o
                 if (b == null) {
                     s.line?.let { LineRow(it, s.termini) }
                 } else if (s.line == null) {
-                    StationHead(b)
+                    StationHead(b, onRefresh)
                     Table(b, s.modes, table, clock, tools, onLine)
                 } else {
-                    StationHead(b)
+                    StationHead(b, onRefresh)
                     LineBar(s, onLine)
                 }
             }
