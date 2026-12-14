@@ -1,0 +1,13 @@
+<!DOCTYPE html><html lang="de"><head><meta charset="utf-8"><meta name="viewport" content="width=412"><title>Departures widget, round 2</title><link rel="stylesheet" href="../kit.css"><style>body { background:#5d6b7a; padding:60px 22px } [data-theme=dark] body { background:#1d2733 } .w { width:368px; background:var(--ground); border-radius:28px; overflow:hidden; margin-bottom:20px } .ft { display:flex; align-items:center; gap:6px; height:44px; padding:0 6px 0 16px; font:var(--type-label); color:var(--ink-muted) } .ft .tap { margin-left:auto } .ft.o { color:var(--warn) }
+.row { display:grid; grid-template-columns:46px 1fr auto; gap:12px; align-items:center; height:52px; padding:0 16px 0 14px } .row + .row { border-top:1px solid var(--hairline) } .two { display:grid; min-width:0 } .two small { font:var(--type-micro); color:var(--ink-muted) } .c { display:grid; justify-items:end } .big { font:750 25px/27px var(--family); letter-spacing:-.01em } .c small { font:var(--type-micro); color:var(--ink-muted) } .s .big, .old .big { font-weight:420; color:var(--ink-muted) } .ft { border-top:1px solid var(--hairline) } .x { text-decoration:line-through; color:var(--ink-faint) }
+</style></head><body><script type="module">/* Board with clock times: one line per favourite, station named, later times under the next one. */
+import * as k from "../kit.js"
+const R = [k.favourites[0].rows[1], k.favourites[0].rows[2], k.favourites[0].rows[3], k.favourites[1].rows[0]]
+const st = ["Eberswalder Str.", "Eberswalder Str.", "Eberswalder Str.", "Schönhauser Allee"]
+const ok = (r) => r.deps.filter((d) => !d.x && !d.gone)
+const cl = (m) => `21:${String(29 + m).padStart(2, "0")}`
+const foot = (old) => `<div class="ft ${old ? "o" : ""}">${old ? k.ic("history") + "20:51" : "21:29"}<span class="tap">${k.ic("refresh")}</span></div>`
+const row = (r, i) => { const [a, b, c] = ok(r); const x = r.deps.find((d) => d.x); return `<div class="row ${a.live ? '' : 's'}">${k.badge(r.line)}<span class="two"><span class="ell">${r.dir}</span><small class="ell">${st[i]}</small></span><span class="c"><span class="big">${cl(a.m)}</span><small>${x ? `<span class="x">${cl(x.m)}</span> ` : ''}${[b, c].filter(Boolean).map((d) => cl(d.m)).join('  ')}</small></span></div>` }
+const w = (old) => `<div class="w ${old ? 'old' : ''}">${R.map(row).join('')}${foot(old)}</div>`
+document.body.innerHTML = w() + w(1)
+</script></body></html>

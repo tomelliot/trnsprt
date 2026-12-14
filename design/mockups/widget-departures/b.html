@@ -1,0 +1,9 @@
+<!DOCTYPE html><html lang="de"><head><meta charset="utf-8"><meta name="viewport" content="width=412"><title>T</title><link rel="stylesheet" href="../kit.css"><style>
+/* B. Four windows: one tile per favourite, readable from a metre away. */
+body { background:#5d6b7a; padding:80px 22px } [data-theme=dark] body { background:#1d2733 } .w { width:368px; background:var(--ground); border-radius:28px; overflow:hidden } .ft { display:flex; align-items:center; gap:6px; font:var(--type-micro); color:var(--ink-muted) } .ic.r { margin-left:auto } .w { padding:10px } .g { display:grid; grid-template-columns:1fr 1fr; gap:8px } .tile { background:var(--surface); border-radius:18px; padding:12px } .top { display:flex; justify-content:space-between; align-items:center } .t { font-size:40px; line-height:40px } .b { display:flex; justify-content:space-between; gap:8px; margin-top:8px } .ft { padding:8px 8px 2px }
+</style></head><body><script type="module">
+import * as k from '../kit.js'
+const rows = [k.favourites[0].rows[1], k.favourites[0].rows[2], k.favourites[0].rows[3], k.favourites[1].rows[0]]
+const w = (f) => `<div class="w"><div class="g">${rows.map((r) => `<div class="tile"><div class="top">${k.badge(r.line)}${k.time(r.deps[0])}</div><div class="b"><span class="ell" style="font:var(--type-label)">${r.dir}</span>${k.next(r.deps[1])}</div></div>`).join('')}</div><div class="ft">${f}${k.ic('refresh','r')}</div></div>`
+document.body.innerHTML = w(k.ic('check','cue') + '21:29') + '<br>' + w(`<span style="color:var(--warn);display:flex;gap:4px">${k.ic('history','cue')}20:51</span>`)
+</script></body></html>

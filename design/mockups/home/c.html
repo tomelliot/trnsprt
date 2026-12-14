@@ -1,0 +1,16 @@
+<!DOCTYPE html><html lang="de"><head><meta charset="utf-8"><meta name="viewport" content="width=412"><title>T</title><link rel="stylesheet" href="../kit.css"><style>
+/* C. Timeline: position is time. A departure slides left towards "now". */
+h2 { font: var(--type-title); } main { padding:4px 16px } .st { display:flex; align-items:center; gap:8px; padding-top:18px } .st .d { margin-left:auto; display:flex; gap:4px; align-items:center; font:var(--type-label); color:var(--ink-muted); }
+.lane { display:grid; grid-template-columns:118px 1fr; gap:8px; align-items:center; height:54px } .who { display:grid; gap:3px } .who .ell { font:var(--type-micro); color:var(--ink-muted) }
+.ax { position:relative; height:54px; border-left:2px solid var(--ink); background:linear-gradient(var(--hairline),var(--hairline)) 0 50%/100% 1px no-repeat, repeating-linear-gradient(90deg,transparent 0 calc(33.33% - 1px),var(--hairline) calc(33.33% - 1px) 33.33%) }
+.p { position:absolute; top:11px; min-width:32px; height:32px; padding:0 6px; border-radius:16px; background:var(--bg); color:var(--fg); display:grid; place-items:center; font:var(--type-label); font-size:18px; transform:translateX(-6px) }
+.p.s { background:var(--ground); color:var(--ink-muted); box-shadow:inset 0 0 0 1.5px var(--ink-faint) } .p.x { background:var(--ground); color:var(--ink-faint); text-decoration:line-through; box-shadow:inset 0 0 0 1.5px var(--hairline) } .p.g { opacity:.4; left:-10px!important }
+.p .delta { position:absolute; top:-11px; right:-4px; font:var(--type-micro); font-weight:750; color:var(--warn) }
+.foot { position:fixed; bottom:0; left:0; right:0; display:flex; justify-content:space-around; height:76px; background:var(--surface); padding-bottom:16px }
+</style></head><body><script type="module">
+import * as k from '../kit.js'
+const pip = (r, d) => { const l = k.lines[r.line]; const m = typeof d.m === 'string' ? 31 : d.m; if (m > 30) return ''; return `<span class="p ${d.x?'x':d.gone?'g':d.live?'':'s'}" style="left:${m/30*100}%;--bg:#${l.bg};--fg:#${l.fg}">${d.m}${d.x?'':k.delta(d.d)}</span>` }
+const lane = (r) => `<div class="lane"><div class="who">${k.badge(r.line)}<span class="ell">${r.dir}</span></div><div class="ax">${r.deps.map((d)=>pip(r,d)).join('')}</div></div>`
+const st = (s) => `<div class="st"><h2 class="ell">${s.name}</h2>${k.cue(s.state)}<span class="d">${s.dist} m ${k.arrow(s.brg)}</span></div>${s.rows.map(lane).join('')}`
+k.chrome(`<main>${[...k.favourites, ...k.nearby].map(st).join('')}</main><div class="foot"><span class="tap">${k.ic('home','action filled')}</span><span class="tap">${k.ic('search','action')}</span><span class="tap">${k.ic('info','action')}</span></div>`)
+</script></body></html>

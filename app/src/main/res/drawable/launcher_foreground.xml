@@ -1,0 +1,8 @@
+<!-- A t with an umlaut, from design/logo/sheet.mjs (option B). The 432 grid of the sheet maps to the visible 72 of 108 dp. -->
+<vector xmlns:android="http://schemas.android.com/apk/res/android" android:width="108dp" android:height="108dp" android:viewportWidth="648" android:viewportHeight="648">
+    <group android:translateX="118" android:translateY="108">
+        <path android:fillColor="#1B1E23" android:pathData="M140,75h54v73h124v54h-124v52h-54v-52h-64v-54h64z" />
+        <path android:strokeColor="#1B1E23" android:strokeWidth="54" android:pathData="M167,253A77,77 0,0 0,298.45 307.45" />
+        <path android:fillColor="#1B1E23" android:pathData="M212,106a25,25 0,1 1,50 0a25,25 0,1 1,-50 0M281,106a25,25 0,1 1,50 0a25,25 0,1 1,-50 0" />
+    </group>
+</vector>

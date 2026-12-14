@@ -1,0 +1,10 @@
+<!DOCTYPE html><html lang="de"><head><meta charset="utf-8"><meta name="viewport" content="width=412"><title>T</title><link rel="stylesheet" href="../kit.css"><style>
+/* C. Clock times: a widget cannot tick every minute, so it shows times that stay true. */
+body { background:#5d6b7a; padding:80px 22px } [data-theme=dark] body { background:#1d2733 } .w { width:368px; background:var(--ground); border-radius:28px; overflow:hidden } .ft { display:flex; align-items:center; gap:6px; font:var(--type-micro); color:var(--ink-muted) } .ic.r { margin-left:auto } .w { padding:14px 16px 12px } .row { display:grid; grid-template-columns:46px 1fr; gap:10px; align-items:center; height:54px } .row + .row { border-top:1px solid var(--hairline) } .cl { display:flex; gap:14px; align-items:baseline; font:750 24px/28px var(--family) } .cl span.s { font-weight:420; color:var(--ink-muted) } .cl span.x { font-weight:420; text-decoration:line-through; color:var(--ink-faint) } .cl .sm { font-size:18px } .ft { padding-top:8px } .l { display:flex; align-items:baseline; justify-content:space-between; gap:10px }
+</style></head><body><script type="module">
+import * as k from '../kit.js'
+const rows = [k.favourites[0].rows[1], k.favourites[0].rows[2], k.favourites[0].rows[3], k.favourites[1].rows[0]]
+const c = (d, i) => `<span class="${d.x?'x':d.live?'':'s'} ${i?'sm':''}">21:${29 + d.m}${d.x?'':k.delta(d.d)}</span>`
+const w = (f) => `<div class="w">${rows.map((r) => `<div class="row">${k.badge(r.line)}<span class="l"><span class="ell">${r.dir}</span><span class="cl">${r.deps.slice(0,2).map(c).join('')}</span></span></div>`).join('')}<div class="ft">${f}${k.ic('refresh','r')}</div></div>`
+document.body.innerHTML = w(k.ic('check','cue') + '21:29') + '<br>' + w(`<span style="color:var(--warn);display:flex;gap:4px">${k.ic('history','cue')}20:51</span>`)
+</script></body></html>

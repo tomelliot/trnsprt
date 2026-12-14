@@ -1,0 +1,16 @@
+<!DOCTYPE html><html lang="de"><head><meta charset="utf-8"><meta name="viewport" content="width=412"><meta name="states" content="default,loading,nolocation,nearby,nofavourites"><title>Home, round 2</title><link rel="stylesheet" href="../kit.css"><style>
+main { padding: 0 0 96px 16px } section { padding-top: 16px } .st { padding-right: 16px; min-height: 32px } .sec { display: flex; align-items: center; color: var(--ink-faint); padding-top: 20px } .sec + section { padding-top: 4px }
+.ask { margin: 24px 16px 0 0; height: 64px; border-radius: 16px; background: var(--surface); display: flex; align-items: center; gap: 12px; padding: 0 16px; color: var(--ink-muted) } .ask b { margin-left: auto; color: var(--ink); display: flex }
+.field { flex: 1; height: 48px; border-radius: 16px; background: var(--surface-sunk); display: flex; align-items: center; padding: 0 14px; margin-right: 8px }
+</style></head><body><script type="module">
+import * as k from '../kit.js'
+const loading = k.state === 'loading'
+const lane = (r, s) => `<div class="lane home"><div class="who">${k.badge(r.line)}<span class="dir">${r.dir}</span></div>${k.axis(r, 30, { loading: loading && s.state !== 'fresh', cls: s.state === 'stale' ? 'old' : '' })}</div>`
+const st = (s) => `<section><div class="st"><h2>${s.name}</h2>${k.cue(loading ? 'loading' : s.state)}${s.dist ? `<span class="d">${s.dist} m ${k.arrow(s.brg)}</span>` : ''}</div>${s.rows.map((r) => lane(r, s)).join('')}</section>`
+const head = (i) => `<div class="sec">${k.ic(i)}</div>`
+const far = k.favourites.map((f) => ({ ...f, dist: k.state === 'nolocation' ? null : f.dist }))
+const fav = head('star') + far.map(st).join('')
+const near = head('my_location') + k.nearby.map(st).join('')
+const body = { default: fav + near, loading: fav + near, nearby: near + fav, nolocation: fav + `<div class="ask">${k.ic('location_off', 'action')}<b>${k.ic('chevron_right', 'action')}</b></div>`, nofavourites: near }[k.state]
+k.chrome(`<main>${body}</main><div class="bar2"><span class="field">${k.ic('search', 'action')}</span><span class="tap">${k.ic('info', 'action')}</span></div>`)
+</script></body></html>

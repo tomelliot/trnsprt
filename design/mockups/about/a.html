@@ -1,0 +1,8 @@
+<!DOCTYPE html><html lang="de"><head><meta charset="utf-8"><meta name="viewport" content="width=412"><title>T</title><link rel="stylesheet" href="../kit.css"><style>
+/* A. Fact list: five rows, one icon each. */
+main { padding:0 16px } .f { display:grid; grid-template-columns:32px 1fr auto; align-items:center; min-height:56px; border-bottom:1px solid var(--hairline) } .f .ic { color:var(--ink-muted) } .f span:last-child { font:var(--type-label); color:var(--ink-muted); text-align:right } .ok { color:var(--ink)!important }
+</style></head><body><script type="module">
+import * as k from '../kit.js'
+const f = (i, a, b) => `<div class="f">${k.ic(i)}<span>${a}</span><span>${b}</span></div>`
+k.chrome(`<div class="bar"><span class="tap">${k.ic("arrow_back","action")}</span></div><main>${f('rss_feed','v6.vbb.transport.rest','12 s')}${f('cloud_off','HTTP 503','20:14')}${f('calendar_month','10.12.26 – 11.12.27','')}${f('database','2026-12-10','ecb2dad4')}${f('copyright','VBB','CC BY 4.0')}${f('license','Sofia Sans','OFL 1.1')}${f('license','Material Symbols','Apache 2.0')}</main>`)
+</script></body></html>

@@ -1,0 +1,13 @@
+<!DOCTYPE html><html lang="de"><head><meta charset="utf-8"><meta name="viewport" content="width=412"><title>Departures widget, round 2</title><link rel="stylesheet" href="../kit.css"><style>body { background:#5d6b7a; padding:60px 22px } [data-theme=dark] body { background:#1d2733 } .w { width:368px; background:var(--ground); border-radius:28px; overflow:hidden; margin-bottom:20px } .ft { display:flex; align-items:center; gap:6px; height:44px; padding:0 6px 0 16px; font:var(--type-label); color:var(--ink-muted) } .ft .tap { margin-left:auto } .ft.o { color:var(--warn) }
+.g { display:grid; grid-template-columns:1fr 1fr; gap:8px; padding:10px 10px 0 } .tile { background:var(--surface); border-radius:18px; padding:10px 12px; display:grid; gap:4px } .top { display:flex; justify-content:space-between; align-items:center } .big { font:750 30px/34px var(--family); letter-spacing:-.02em } .s .big, .old .big { font-weight:420; color:var(--ink-muted) } .b { display:flex; justify-content:space-between; gap:8px; font:var(--type-label) } .b .r { font-weight:550; color:var(--ink-muted) }
+</style></head><body><script type="module">/* Tiles with clock times: the figure stays true between redraws. */
+import * as k from "../kit.js"
+const R = [k.favourites[0].rows[1], k.favourites[0].rows[2], k.favourites[0].rows[3], k.favourites[1].rows[0]]
+const st = ["Eberswalder Str.", "Eberswalder Str.", "Eberswalder Str.", "Schönhauser Allee"]
+const ok = (r) => r.deps.filter((d) => !d.x && !d.gone)
+const cl = (m) => `21:${String(29 + m).padStart(2, "0")}`
+const foot = (old) => `<div class="ft ${old ? "o" : ""}">${old ? k.ic("history") + "20:51" : "21:29"}<span class="tap">${k.ic("refresh")}</span></div>`
+const tile = (r) => { const [a, b] = ok(r); return `<div class="tile ${a.live ? '' : 's'}"><div class="top">${k.badge(r.line)}<span class="big">${cl(a.m)}</span></div><div class="b"><span class="ell">${r.dir}</span><span class="r">${cl(b.m)}</span></div></div>` }
+const w = (old) => `<div class="w ${old ? 'old' : ''}"><div class="g">${R.map(tile).join('')}</div>${foot(old)}</div>`
+document.body.innerHTML = w() + w(1)
+</script></body></html>
