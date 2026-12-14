@@ -56,8 +56,9 @@ internal class VbbHttpException(val code: Int, val retryAfter: Duration?) : IOEx
 
 /** Client for the one endpoint the app uses: GET /stops/{id}/departures. */
 internal class VbbApi(private val base: HttpUrl = "https://v6.vbb.transport.rest/".toHttpUrl(), private val userAgent: String) {
+    // Answers took 0.5 to 3 s in December 2026, and some longer. The widget has 10 s for everything.
     private val http = OkHttpClient.Builder()
-        .callTimeout(Duration.ofSeconds(4))
+        .callTimeout(Duration.ofSeconds(7))
         .connectTimeout(Duration.ofSeconds(3))
         .retryOnConnectionFailure(true)
         .build()
