@@ -57,7 +57,7 @@ import kotlinx.coroutines.launch
 
 /** Every line and direction of one station. A horizontal drag moves all lanes together, up to 60 minutes ahead. */
 @Composable
-fun StationScreen(state: StationState, clock: LongState, onBack: () -> Unit, onMap: () -> Unit, onFavourite: (Int) -> Unit) {
+fun StationScreen(state: StationState, clock: LongState, onBack: () -> Unit, onMap: () -> Unit, onFavourite: (Int) -> Unit, onRefresh: suspend () -> Unit = {}) {
     val p = LocalPalette.current
     val tools = rememberTimelineTools()
     val list = rememberLazyListState()
@@ -76,7 +76,7 @@ fun StationScreen(state: StationState, clock: LongState, onBack: () -> Unit, onM
             Row(Modifier.weight(1f), Arrangement.spacedBy(Space.s), Alignment.CenterVertically) {
                 // An empty text would load the system font.
                 if (state.name.isNotEmpty()) Label(state.name, Type.title, p.ink, Modifier.weight(1f, fill = false), maxLines = 2)
-                FreshnessIcon(state.freshness)
+                FreshnessIcon(state.freshness) { scope.launch { onRefresh() } }
             }
             IconButton(R.drawable.ic_map, "map", onClick = onMap)
         }
@@ -85,9 +85,11 @@ fun StationScreen(state: StationState, clock: LongState, onBack: () -> Unit, onM
             Modifier.padding(start = Space.l + Sizes.badgeWidth + Sizes.laneGap, end = Space.l).onSizeChanged { range = it.width.toFloat() },
             scroll,
         )
-        LazyColumn(Modifier.weight(1f).unfold(state.loaded).fillMaxWidth().scrollable(drag, Orientation.Horizontal), list, PaddingValues(bottom = Space.xl)) {
-            itemsIndexed(state.groups, { _, g -> g.line.id }) { _, g ->
-                LineSection(g, state, clock, tools, scroll, onFavourite, Modifier.animateItem())
+        PullRefresh(onRefresh, Modifier.weight(1f).fillMaxWidth()) {
+            LazyColumn(Modifier.fillMaxSize().unfold(state.loaded).scrollable(drag, Orientation.Horizontal), list, PaddingValues(bottom = Space.xl)) {
+                itemsIndexed(state.groups, { _, g -> g.line.id }) { _, g ->
+                    LineSection(g, state, clock, tools, scroll, onFavourite, Modifier.animateItem())
+                }
             }
         }
         if (state.groups.size > 5) {

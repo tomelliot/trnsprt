@@ -152,6 +152,11 @@ class HomeModel(private val graph: AppGraph) : ViewModel() {
         }
     }
 
+    /** Fetches the visible stations now, for a pull or a tap. Returns when all answers are in. */
+    suspend fun refresh() = withCore { core ->
+        coroutineScope { for (id in visible.value) launch { core.boards.ref(id)?.let { core.realtime.refresh(it, WINDOW, force = true) } } }
+    }
+
     fun forget(favourite: Favourite) = graph.scope.launch(Dispatchers.IO) { graph.favourites.remove(favourite) }
 
     private suspend fun withCore(block: suspend (Core) -> Unit) = block(graph.ready.await())

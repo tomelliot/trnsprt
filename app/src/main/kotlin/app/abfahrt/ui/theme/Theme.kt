@@ -106,6 +106,8 @@ object Motion {
     const val departedMs = 180
     const val pulseMs = 1400
     const val spinMs = 1000
+    /** The pull indicator turns at least this long, so a quick answer does not look like a flicker. */
+    const val refreshMinMs = 600L
     const val shimmerMs = 1300
     val enterEasing = CubicBezierEasing(0.05f, 0.7f, 0.1f, 1f)
     val exitEasing = CubicBezierEasing(0.3f, 0f, 0.8f, 0.15f)

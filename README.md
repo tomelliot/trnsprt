@@ -34,6 +34,7 @@ Tap a station to see its next departures. Lines with no departure from that stat
 ### More features
 
 - Favourites for one direction of a line
+- Pull down, or tap the icon next to a station name, to load live times again
 - Stations up to 500 m away, with the distance to the nearest platform
 - Cancelled trips and trips that end early
 - Disruption messages for each line

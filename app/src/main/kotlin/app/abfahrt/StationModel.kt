@@ -67,6 +67,12 @@ class StationModel(private val graph: AppGraph, private val id: Int) {
         }
     }
 
+    /** Fetches the station now, for a pull or a tap. Returns when the answer is in. */
+    suspend fun refresh() {
+        val core = graph.ready.await()
+        core.boards.ref(id)?.let { core.realtime.refresh(it, WINDOW, force = true) }
+    }
+
     fun toggle(direction: Int) {
         graph.scope.launch(Dispatchers.IO) {
             val detail = graph.ready.await().boards.detail(id) ?: return@launch

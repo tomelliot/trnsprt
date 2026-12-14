@@ -176,6 +176,13 @@ class MapModel(private val graph: AppGraph, context: Context, private val densit
         _state.update { it.copy(place = place, locating = if (next.confirmed && next.accuracy <= LocationSource.PRECISE || it.locating == Locating.DONE) Locating.DONE else Locating.REFINING) }
     }
 
+    /** Fetches the selected station now, for a tap on its state. */
+    suspend fun refresh() {
+        val id = _state.value.selected ?: return
+        val core = graph.ready.await()
+        core.boards.ref(id)?.let { core.realtime.refresh(it, HomeModel.WINDOW, force = true) }
+    }
+
     /** Fills the panel of the selected station and keeps its real-time data fresh. */
     suspend fun board() = withContext(Dispatchers.Default) {
         val core = graph.ready.await()
