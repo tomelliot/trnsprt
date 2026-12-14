@@ -44,6 +44,15 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.runBlocking
 import androidx.compose.ui.platform.ViewRootForTest
 import java.io.File
+import app.abfahrt.data.Mode
+import app.abfahrt.map.MapCamera
+import app.abfahrt.map.MapText
+import app.abfahrt.map.Route
+import app.abfahrt.map.Scene
+import app.abfahrt.ui.MapScreen
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.unit.Density
+import kotlin.coroutines.EmptyCoroutineContext
 import org.junit.After
 import org.junit.Assume.assumeTrue
 import org.junit.Before
@@ -124,7 +133,7 @@ class ScreenshotTest(private val theme: String) {
         favouritesFirst = first, locating = locating, loaded = true,
     )
 
-    private fun shootHome(name: String, s: HomeState) = shoot(name) { HomeScreen(s, clock, {}, {}, {}, {}, {}) }
+    private fun shootHome(name: String, s: HomeState) = shoot(name) { HomeScreen(s, clock, {}, {}, {}, {}, {}, {}) }
 
     @Test fun home() = shootHome("home", home(true, Locating.DONE))
 
@@ -148,11 +157,11 @@ class ScreenshotTest(private val theme: String) {
         return StationModel.state(b, persistentSetOf(b.lanes[1].key))
     }
 
-    @Test fun stationBusy() = station("Alexanderplatz").let { s -> shoot("station") { StationScreen(s, clock, {}, {}) } }
+    @Test fun stationBusy() = station("Alexanderplatz").let { s -> shoot("station") { StationScreen(s, clock, {}, {}, {}) } }
 
-    @Test fun stationStale() = station("Alexanderplatz") { it.copy(data = it.data!!.copy(fetchedAt = now - 120)) }.let { s -> shoot("station-stale") { StationScreen(s, clock, {}, {}) } }
+    @Test fun stationStale() = station("Alexanderplatz") { it.copy(data = it.data!!.copy(fetchedAt = now - 120)) }.let { s -> shoot("station-stale") { StationScreen(s, clock, {}, {}, {}) } }
 
-    @Test fun stationOffline() = station("Eberswalder Str.") { StationRealtime(error = RealtimeError.Offline) }.let { s -> shoot("station-offline") { StationScreen(s, clock, {}, {}) } }
+    @Test fun stationOffline() = station("Eberswalder Str.") { StationRealtime(error = RealtimeError.Offline) }.let { s -> shoot("station-offline") { StationScreen(s, clock, {}, {}, {}) } }
 
     private fun hits(q: String) = SearchState(q, db.searchIndex().search(q).map { Hit(it.id, it.name, db.lines(it.id).toImmutableList()) }.toImmutableList())
 
@@ -164,11 +173,57 @@ class ScreenshotTest(private val theme: String) {
         shoot("search-empty") { SearchScreen(TextFieldValue(), SearchState("", s.hits.take(2).map { it.copy(favourite = true) }.toImmutableList()), {}, {}, {}, autoFocus = false) }
     }
 
+    /** The network on the day of the fixed clock. [at] is a position in the city. */
+    private fun map(
+        name: String, at: Pair<Double, Double>? = null, accuracy: Float = 12f, locating: Locating = Locating.DONE, modes: Set<Mode> = Mode.entries.toSet(), station: String? = null, line: String? = null, zoom: Float = 1f,
+    ) {
+        val density = Density(ApplicationProvider.getApplicationContext<android.content.Context>())
+        val net = db.networkMap()
+        val id = station?.let(::id)
+        val only = line?.let { n -> net.lines.values.first { it.name == n } }
+        val ways = id?.let { db.ways(net, it, now, now + 3600) }.orEmpty().filter { only == null || it.line == only.id }
+        val focus = only?.let { setOf(it.id) } ?: ways.map { it.line }.toSet()
+        val scene = Scene.build(net, MapModel.today(net, Instant.ofEpochSecond(now).atZone(app.abfahrt.data.BERLIN)), modes, MapText(ApplicationProvider.getApplicationContext(), density), id?.let { it - 1 }, focus)
+        val place = at?.let { (lat, lon) -> net.place(lat, lon)!!.let { (x, y) -> Place(x, y, accuracy) } }
+        val camera = MapCamera(density.density)
+        val panel = station?.let { block(it, "480 m", live(id!!), MapModel.LANES) }
+        val lanes = id?.let { i -> boards.board(i, now, live(i))!!.lanes.filter { it.lead(now) != null } }.orEmpty()
+        val state = MapState(
+            scene, modes, id, panel, lanes, ways.associate { it.direction to Route(scene, id!! - 1, it) }, only, only?.let { db.termini(it.id) }.orEmpty(), place, locating, travel = id != null,
+        )
+        shoot(name) {
+            MapScreen(state, camera, clock, {}, {}, {}, {}, {}, {}, {}, {}, background = EmptyCoroutineContext)
+            androidx.compose.runtime.LaunchedEffect(camera.ready) { if (camera.ready && zoom != 1f) camera.drag(Offset.Zero, zoom, Offset(camera.size.width / 2f, camera.size.height / 2f)) }
+        }
+    }
+
+    private val hermannplatz = 52.4870 to 13.4248
+
+    @Test fun map() = map("map", hermannplatz)
+
+    @Test fun mapRough() = map("map-rough", 52.5219 to 13.4100, accuracy = 260f, locating = Locating.REFINING)
+
+    @Test fun mapCity() = map("map-city", locating = Locating.OFF)
+
+    @Test fun mapFar() = map("map-far", hermannplatz, zoom = 0.07f)
+
+    @Test fun mapClose() = map("map-close", 52.5219 to 13.4100, zoom = 2.4f)
+
+    @Test fun mapRail() = map("map-rail", 52.5219 to 13.4100, modes = setOf(Mode.SUBURBAN, Mode.SUBWAY, Mode.TRAM), zoom = 0.4f)
+
+    @Test fun mapStation() = map("map-station", hermannplatz, station = "Hermannplatz")
+
+    @Test fun mapStationLine() = map("map-station-line", hermannplatz, station = "Hermannplatz", line = "U7")
+
+    @Test fun mapStationBusy() = map("map-station-busy", 52.5219 to 13.4100, station = "Alexanderplatz", line = "U2")
+
+    @Test fun mapLine() = map("map-line", 52.5219 to 13.4100, line = "U7", zoom = 0.12f)
+
     @Test fun about() = shoot("about") { AboutScreen(AboutState("v6.vbb.transport.rest", "17:31", "HTTP 503", "16:02", "11.12.2027", null, "10.12.2026", "ecb2dad4"), {}, {}, {}) }
 
     @Test fun aboutEnding() = shoot("about-ending") { AboutScreen(AboutState("v6.vbb.transport.rest", "17:31", null, null, "20.12.2026", 5, "10.12.2026", "ecb2dad4"), {}, {}, {}) }
 
-    @Test @Config(qualifiers = "w411dp-h2000dp-420dpi") fun legend() = shoot("legend") { LegendScreen {} }
+    @Test @Config(qualifiers = "w411dp-h2400dp-420dpi") fun legend() = shoot("legend") { LegendScreen {} }
 
     /** One lane per departure state, in the order of this list. */
     @Test
@@ -231,7 +286,7 @@ class ScreenshotTest(private val theme: String) {
             { state.value = state.value.copy(nearby = listOf(live[1].copy(distance = rough[0].distance), plain[0], plain[2]).toImmutableList()) } to 700,
             { state.value = state.value.copy(nearby = listOf(live[1].copy(distance = rough[0].distance), live[0].copy(distance = rough[1].distance), live[2].copy(distance = rough[2].distance)).toImmutableList()) } to 1300,
             { state.value = state.value.copy(nearby = live.toImmutableList(), locating = Locating.DONE) } to 1800,
-        )) { HomeScreen(state.value, clock, {}, {}, {}, {}, {}) }
+        )) { HomeScreen(state.value, clock, {}, {}, {}, {}, {}, {}) }
     }
 
     /** A train gets late, the next one leaves, and its mark fades after a minute. Time runs 15 times faster. */

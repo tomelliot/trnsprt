@@ -57,7 +57,7 @@ import kotlinx.coroutines.launch
 
 /** Every line and direction of one station. A horizontal drag moves all lanes together, up to 60 minutes ahead. */
 @Composable
-fun StationScreen(state: StationState, clock: LongState, onBack: () -> Unit, onFavourite: (Int) -> Unit) {
+fun StationScreen(state: StationState, clock: LongState, onBack: () -> Unit, onMap: () -> Unit, onFavourite: (Int) -> Unit) {
     val p = LocalPalette.current
     val tools = rememberTimelineTools()
     val list = rememberLazyListState()
@@ -78,6 +78,7 @@ fun StationScreen(state: StationState, clock: LongState, onBack: () -> Unit, onF
                 if (state.name.isNotEmpty()) Label(state.name, Type.title, p.ink, Modifier.weight(1f, fill = false), maxLines = 2)
                 FreshnessIcon(state.freshness)
             }
+            IconButton(R.drawable.ic_map, "map", onClick = onMap)
         }
         Scale(
             tools,

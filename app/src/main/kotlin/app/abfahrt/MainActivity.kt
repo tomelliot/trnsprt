@@ -35,6 +35,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.semantics.testTagsAsResourceId
 import androidx.compose.ui.text.input.TextFieldValue
+import androidx.compose.ui.unit.Density
 import androidx.core.splashscreen.SplashScreen.Companion.installSplashScreen
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.compose.LocalLifecycleOwner
@@ -51,6 +52,7 @@ import app.abfahrt.ui.HomeScreen
 import app.abfahrt.ui.LocalTimelineTools
 import app.abfahrt.ui.newTimelineTools
 import app.abfahrt.ui.LegendScreen
+import app.abfahrt.ui.MapScreen
 import app.abfahrt.ui.SearchScreen
 import app.abfahrt.ui.SearchState
 import app.abfahrt.ui.StationScreen
@@ -70,6 +72,7 @@ import java.time.temporal.ChronoUnit
 
 private const val HOME = "home"
 private const val SEARCH = "search"
+private const val MAP = "map"
 private const val ABOUT = "about"
 private const val LEGEND = "legend"
 private const val STATION = "station:"
@@ -77,6 +80,7 @@ private const val STATION = "station:"
 class MainActivity : ComponentActivity() {
     private val graph get() = (application as App).graph
     private val home: HomeModel by viewModels { viewModelFactory { initializer { HomeModel(graph) } } }
+    private val map: MapModel by viewModels { viewModelFactory { initializer { MapModel(graph, applicationContext, Density(this@MainActivity)) } } }
     private val stack = mutableStateListOf(HOME)
 
     private val askLocation = registerForActivityResult(RequestMultiplePermissions()) { granted ->
@@ -89,7 +93,7 @@ class MainActivity : ComponentActivity() {
         enableEdgeToEdge()
         super.onCreate(savedInstanceState)
         savedInstanceState?.getStringArrayList("stack")?.let { stack.clear(); stack.addAll(it) }
-        if (savedInstanceState == null) open(intent)
+        if (savedInstanceState == null) open(intent) else if (!map.opened && MAP in stack) map.open()
         lifecycleScope.launch { repeatOnLifecycle(Lifecycle.State.STARTED) { home.run() } }
         setContent { AppTheme { CompositionLocalProvider(LocalTimelineTools provides newTimelineTools()) { Root() } } }
     }
@@ -158,6 +162,7 @@ class MainActivity : ComponentActivity() {
             when {
                 screen == HOME -> Home(list)
                 screen == SEARCH -> Search()
+                screen == MAP -> Map()
                 screen == ABOUT -> About()
                 screen == LEGEND -> LegendScreen(::back)
                 else -> Station(screen.removePrefix(STATION).toInt())
@@ -183,7 +188,7 @@ class MainActivity : ComponentActivity() {
             }.distinctUntilChanged().collect { (ids, top) -> home.onVisible(ids, top) }
         }
         HomeScreen(
-            state, clock, { push("$STATION$it") }, { push(SEARCH) }, { push(ABOUT) },
+            state, clock, { push("$STATION$it") }, { push(SEARCH) }, { openMap() }, { push(ABOUT) },
             onLocation = ::requestLocation, onForget = { home.forget(it) }, list = list,
         )
     }
@@ -201,7 +206,7 @@ class MainActivity : ComponentActivity() {
         val state by model.state.collectAsStateWithLifecycle()
         WhileVisible(model, state = Lifecycle.State.STARTED) { model.run() }
         WhileVisible(model) { model.poll() }
-        StationScreen(state, rememberClock(), ::back, model::toggle)
+        StationScreen(state, rememberClock(), ::back, { openMap(id) }, model::toggle)
     }
 
     @Composable
@@ -220,8 +225,33 @@ class MainActivity : ComponentActivity() {
         SearchScreen(text, state, { text = it }, { id ->
             // Back from the station leads to where the search began.
             if (stack.last() == SEARCH) stack.removeAt(stack.lastIndex)
-            push("$STATION$id")
+            if (stack.last() == MAP) map.show(id) else push("$STATION$id")
         }, ::back)
+    }
+
+    /** From a station, the map shows this station. A map that is already open below comes back. */
+    private fun openMap(station: Int? = null) {
+        val open = stack.indexOf(MAP)
+        if (open < 0) {
+            map.open(station)
+            push(MAP)
+        } else {
+            station?.let(map::show)
+            while (stack.lastIndex > open) stack.removeAt(stack.lastIndex)
+        }
+    }
+
+    @Composable
+    private fun Map() {
+        val state by map.state.collectAsStateWithLifecycle()
+        BackHandler(state.selected != null || state.line != null) { map.undo() }
+        WhileVisible(state = Lifecycle.State.STARTED) { map.run() }
+        WhileVisible(graph.location.permitted) { map.follow() }
+        WhileVisible { map.board() }
+        MapScreen(
+            state, map.camera, rememberClock(), ::back, { push(SEARCH) }, { push("$STATION$it") }, map::select, map::toggle, map::arrived, map::focus,
+            onLocation = ::requestLocation,
+        )
     }
 
     @Composable

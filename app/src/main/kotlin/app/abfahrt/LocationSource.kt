@@ -49,12 +49,22 @@ class LocationSource(private val context: Context) {
         }
     }
 
+    /** Every fix, for as long as someone listens. */
+    fun follow(): Flow<Position> = flow {
+        lastKnown()?.let { emit(remember(it)) }
+        updates().collect { emit(remember(it)) }
+    }
+
+    /** The newest position since the start of the app. */
+    @Volatile var last: Position? = null
+        private set
+
     private fun remember(l: Location): Position {
         prefs.edit {
             putLong("lat", l.latitude.toRawBits())
             putLong("lon", l.longitude.toRawBits())
         }
-        return Position(l.latitude, l.longitude, l.accuracy, l.elapsedRealtimeAgeMillis < RECENT)
+        return Position(l.latitude, l.longitude, l.accuracy, l.elapsedRealtimeAgeMillis < RECENT).also { last = it }
     }
 
     @SuppressLint("MissingPermission")
@@ -71,10 +81,10 @@ class LocationSource(private val context: Context) {
     }
 
     companion object {
-        private const val TIMEOUT = 20_000L
+        const val TIMEOUT = 20_000L
 
         /** Metres. A fix this good ends the search. */
-        private const val PRECISE = 20f
+        const val PRECISE = 20f
 
         /** Milliseconds. A younger position counts as current. */
         private const val RECENT = 60_000L

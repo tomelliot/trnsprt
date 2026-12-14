@@ -213,19 +213,23 @@ private fun DrawScope.beyond(tools: TimelineTools, text: String, p: Palette) {
     drawText(t, p.inkMuted, Offset(x, axisY - t.size.height / 2))
 }
 
-/** One service on the axis, laid out but not drawn. */
-private class Pip(val d: Departure, val lead: Boolean, val live: Boolean, val text: TextLayoutResult, val x: Float, val w: Float, val h: Float) {
+/** One service, laid out but not drawn. [y] is its middle. */
+internal class Pip(val d: Departure, val lead: Boolean, val live: Boolean, val text: TextLayoutResult, val x: Float, val y: Float, val w: Float, val h: Float) {
     val right get() = x + w
     val middle get() = x + w / 2
 }
 
 private fun DrawScope.place(d: Departure, lead: Boolean, now: Long, axis: Axis, shift: Float, tools: TimelineTools, live: Boolean, offsetSeconds: Float): Pip {
-    val away = d.time - now
+    return pip(d, lead, now, tools, live) { w -> Offset((axis.x((d.time - now + offsetSeconds).coerceAtLeast(0f)) - w / 2).coerceAtLeast(0f) - shift + w / 2, axisY) }
+}
+
+/** [at] gets the width and returns the middle. */
+internal inline fun DrawScope.pip(d: Departure, lead: Boolean, now: Long, tools: TimelineTools, live: Boolean, at: (Float) -> Offset): Pip {
     val h = (if (lead) Sizes.pipLead else Sizes.pip).toPx()
-    val text = tools.layout(if (away < 0) "0" else figure(d.time, now), if (d.cancelled) tools.struck else if (lead) tools.lead else if (live) tools.next else tools.quiet)
+    val text = tools.layout(if (d.time < now) "0" else figure(d.time, now), if (d.cancelled) tools.struck else if (lead) tools.lead else if (live) tools.next else tools.quiet)
     val w = if (d.cancelled) text.size.width + 6.dp.toPx() else maxOf(h, text.size.width + 12.dp.toPx())
-    val x = (axis.x((away + offsetSeconds).coerceAtLeast(0f)) - w / 2).coerceAtLeast(0f)
-    return Pip(d, lead, live, text, x - shift, w, h)
+    val c = at(w)
+    return Pip(d, lead, live, text, c.x - w / 2, c.y, w, h)
 }
 
 /**
@@ -255,10 +259,10 @@ private fun DrawScope.gone(icon: Painter, shift: Float, p: Palette, alpha: Float
     icon(icon, c, 14.dp.toPx(), p.inkMuted, alpha)
 }
 
-private fun DrawScope.body(pip: Pip, p: Palette, bg: Color, fg: Color, leaving: Boolean) {
+internal fun DrawScope.body(pip: Pip, p: Palette, bg: Color, fg: Color, leaving: Boolean) {
     val (x, w, h) = Triple(pip.x, pip.w, pip.h)
     if (x > size.width + 12.dp.toPx() || pip.right < 0f) return
-    val cy = axisY
+    val cy = pip.y
     val ring = 2.dp.toPx()
     val at = Offset(x, cy - h / 2)
     val box = Size(w, h)
@@ -286,9 +290,9 @@ private fun DrawScope.body(pip: Pip, p: Palette, bg: Color, fg: Color, leaving: 
 }
 
 /** The mark at the top right corner of a pip: cancelled, late or early. */
-private fun DrawScope.tag(pip: Pip, tools: TimelineTools, p: Palette, old: Boolean) {
+internal fun DrawScope.tag(pip: Pip, tools: TimelineTools, p: Palette, old: Boolean) {
     val d = pip.d
-    val corner = Offset(pip.right, axisY - pip.h / 2)
+    val corner = Offset(pip.right, pip.y - pip.h / 2)
     if (pip.right < 0f || pip.x > size.width) return
     if (d.cancelled) {
         icon(tools.cancel, corner + Offset(1.dp.toPx(), 2.dp.toPx()), 14.dp.toPx(), p.error, 1f)

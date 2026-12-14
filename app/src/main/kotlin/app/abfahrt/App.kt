@@ -2,6 +2,7 @@ package app.abfahrt
 
 import android.app.Application
 import app.abfahrt.data.FavouriteStore
+import app.abfahrt.data.NetworkMap
 import app.abfahrt.data.SearchIndex
 import app.abfahrt.data.TransitDb
 import app.abfahrt.realtime.FakeRealtimeProvider
@@ -33,6 +34,8 @@ class AppGraph(app: Application) {
     }
     val widgets = WidgetUpdater(app, this)
     val search: Deferred<SearchIndex> = scope.async(Dispatchers.IO, CoroutineStart.LAZY) { ready.await().db.searchIndex() }
+
+    val network: Deferred<NetworkMap> = scope.async(Dispatchers.IO, CoroutineStart.LAZY) { ready.await().db.networkMap() }
 
     private fun provider(schedule: Schedule): RealtimeProvider = when (BuildConfig.REALTIME) {
         "fake" -> FakeRealtimeProvider(schedule)
