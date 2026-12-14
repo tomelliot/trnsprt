@@ -128,10 +128,16 @@ fun MacrobenchmarkScope.openBestHit() {
 }
 
 /**
- * A start also draws the widgets, in a job. When a round ends the app in the middle of that, Android starts it again for the
- * job, and the next cold start fails. The app schedules a new job when it starts.
+ * Ends the app and makes sure that it stays off. A start also draws the widgets, in a job. When a round ends the app in the
+ * middle of that, Android starts it again for the job, and the next cold start fails. So the job goes first and the app after
+ * it. The app schedules a new job when it starts.
  */
-fun MacrobenchmarkScope.dropJobs() {
-    killProcess()
-    device.executeShellCommand("cmd jobscheduler cancel -n androidx.work.systemjobscheduler $PACKAGE")
+fun MacrobenchmarkScope.stayOff() {
+    repeat(10) {
+        device.executeShellCommand("cmd jobscheduler cancel -n androidx.work.systemjobscheduler $PACKAGE")
+        killProcess()
+        Thread.sleep(700)
+        if (device.executeShellCommand("pidof $PACKAGE").isBlank()) return
+    }
+    error("$PACKAGE starts again and again")
 }

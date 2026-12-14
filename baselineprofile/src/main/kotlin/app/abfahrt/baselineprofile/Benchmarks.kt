@@ -23,14 +23,14 @@ class Benchmarks {
     @Test
     fun coldStart() = rule.measureRepeated(
         PACKAGE, listOf(StartupTimingMetric()), CompilationMode.Partial(), StartupMode.COLD, 15,
-        setupBlock = { grantLocation(); pressHome(); dropJobs() },
+        setupBlock = { grantLocation(); pressHome(); stayOff() },
     ) { startActivityAndWait() }
 
     /** Frames while positions arrive and stations move into order. */
     @Test
     fun locating() = rule.measureRepeated(
         PACKAGE, listOf(FrameTimingMetric()), CompilationMode.Partial(), StartupMode.COLD, 5,
-        setupBlock = { grantLocation(); pressHome(); dropJobs() },
+        setupBlock = { grantLocation(); pressHome(); stayOff() },
     ) {
         home()
         Thread.sleep(6_000)
@@ -84,7 +84,7 @@ class Benchmarks {
         PACKAGE,
         listOf("nearby", "departures", "search").flatMap { n -> listOf(TraceSectionMetric("db:$n", TraceSectionMetric.Mode.Max), TraceSectionMetric("db:$n", TraceSectionMetric.Mode.Average)) } + FrameTimingMetric(),
         CompilationMode.Partial(), StartupMode.COLD, 8,
-        setupBlock = { grantLocation(); pressHome(); dropJobs() },
+        setupBlock = { grantLocation(); pressHome(); stayOff() },
     ) {
         home()
         searchFor("alexander")

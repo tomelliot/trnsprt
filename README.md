@@ -23,7 +23,7 @@ Stations, timetable, search and map work without a connection. Live times need o
 
 ### Speed
 
-Home shows its stations 308 ms after a cold start. This is the median of 15 starts on a Pixel 9a, measured before the network map was added. [PERF.md](PERF.md) has all measurements.
+Home shows its stations 267 ms after a cold start. This is the median of 15 starts on a Pixel 9a. [PERF.md](PERF.md) has all measurements.
 
 ### Network map
 
