@@ -1,7 +1,7 @@
 {
- "feed": "2026-12-10-7ef68bc4",
- "db_sha256": "15a5c1c5d480d7bb9b032731f02cf3f12db0114d6c3f4b7d768a7a9c6d428d55",
- "db_bytes": 7458816,
+ "feed": "2026-12-10-ac9901e7",
+ "db_sha256": "38f5d8ee343649e1b23938697cbb45ee2167dff16c91cc36855d9df8c3c5de75",
+ "db_bytes": 7532544,
  "calendar": [
   "2026-12-10",
   "2027-12-11"
@@ -333,7 +333,32 @@
  },
  "trips": 208892,
  "patterns": 19288,
- "day_sets": 1592,
+ "day_sets": 1630,
+ "map": {
+  "rail_length_ratio": {
+   "p0": 0.61,
+   "p5": 0.75,
+   "p50": 0.98,
+   "p95": 1.21
+  },
+  "rail_corners": 40,
+  "sections": 3838,
+  "corners": 2048,
+  "crossings": 296,
+  "moved_metres": {
+   "median": 257,
+   "max": 1797
+  },
+  "length_ratio": {
+   "p5": 0.82,
+   "p50": 0.99,
+   "p95": 1.17
+  },
+  "rail_too_close_to_a_station": 58,
+  "stations_without_section": 1,
+  "bytes": 68089,
+  "extra_day_sets": 38
+ },
  "lines_missing_official_colour": [],
  "dropped_routes": {
   "DB Regio AG type 100": 37,

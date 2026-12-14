@@ -131,6 +131,74 @@ class TransitDb private constructor(private val db: SQLiteDatabase) : AutoClosea
         db.rows("SELECT d.line_id FROM station_direction sd JOIN direction d ON d.id = sd.direction_id WHERE sd.station_id = $stationId") { add(lines.getValue(getInt(0))) }
     }.sortedWith(compareBy({ it.sort }, { it.name }))
 
+    /**
+     * The stops after a station for each direction that leaves it between [from] and [to], as most of its trips run.
+     * Follows the stored offsets from neighbour to neighbour on the map.
+     */
+    fun ways(net: NetworkMap, stationId: Int, from: Long, to: Long): List<Way> = trace("db:ways") {
+        val days = TimetableDecoder.days(from, to, daySets)
+        val blobs = HashMap<Int, Map<Int, Int>>()
+        fun calls(index: Int) = blobs.getOrPut(index) {
+            lateinit var blob: ByteArray
+            db.rows("SELECT visits FROM timetable WHERE station_id = ${index + 1}") { blob = getBlob(0) }
+            TimetableDecoder.offsets(blob)
+        }
+        lateinit var blob: ByteArray
+        db.rows("SELECT visits FROM timetable WHERE station_id = $stationId") { blob = getBlob(0) }
+        val visits = TimetableDecoder.visits(blob, days, daySets).associateBy { it.pattern }
+        if (visits.isEmpty()) return emptyList()
+        class Best(val pattern: Int, val line: Int, val trips: Int, val terminus: String)
+
+        val best = HashMap<Int, Best>()
+        db.rows("SELECT p.id, p.direction_id, d.line_id, p.trips, p.headsign_id FROM pattern p JOIN direction d ON d.id = p.direction_id WHERE p.id IN (${visits.keys.joinToString()}) ORDER BY p.id") {
+            var n = 0
+            TimetableDecoder.trips(getBlob(3), visits.getValue(getInt(0)), daySets) { n++ }
+            if (n > (best[getInt(1)]?.trips ?: 0)) best[getInt(1)] = Best(getInt(0), getInt(2), n, heads.getValue(getInt(4)).first)
+        }
+        return best.entries.sortedBy { it.key }.mapNotNull { (direction, b) ->
+            val start = visits.getValue(b.pattern).offset
+            val stops = ArrayList<Int>()
+            val minutes = ArrayList<Int>()
+            val sections = ArrayList<Int>()
+            val seen = hashSetOf(stationId - 1)
+            var at = stationId - 1
+            var offset = start
+            while (true) {
+                val next = net.around(at).toList().mapNotNull { id ->
+                    val s = net.sections[id]
+                    val n = if (s.a == at) s.b else s.a
+                    if (n in seen || b.line !in s.lines) null else calls(n)[b.pattern]?.takeIf { it >= offset }?.let { Triple(it, n, id) }
+                }.minByOrNull { it.first } ?: break
+                offset = next.first
+                at = next.second
+                seen += at
+                stops += at
+                minutes += offset - start
+                sections += next.third
+            }
+            // Nothing leaves from the terminus, so the pattern does not name it there. The way back says how long it takes.
+            val rest = net.around(at).map { id -> id to net.sections[id].let { if (it.a == at) it.b else it.a } }.filter { (id, n) -> n !in seen && b.line in net.sections[id].lines }
+            (rest.firstOrNull { net.names[it.second] == b.terminus } ?: rest.singleOrNull())?.let { (id, n) ->
+                val here = calls(at)
+                calls(n).mapNotNull { (pattern, o) -> here[pattern]?.minus(o)?.takeIf { it in 0..15 } }.minOrNull()?.let {
+                    stops += n
+                    minutes += offset - start + it
+                    sections += id
+                }
+            }
+            if (stops.isEmpty()) null else Way(direction, b.line, stops.toIntArray(), minutes.toIntArray(), sections.toIntArray())
+        }
+    }
+
+    /** The most common terminus on each side of a line. */
+    fun termini(lineId: Int): List<String> {
+        val best = LinkedHashMap<Int, String>()
+        db.rows("SELECT d.side, sd.headsign_id FROM station_direction sd JOIN direction d ON d.id = sd.direction_id WHERE d.line_id = $lineId GROUP BY d.side, sd.headsign_id ORDER BY COUNT(*) DESC, sd.headsign_id") {
+            best.putIfAbsent(getInt(0), heads.getValue(getInt(1)).first)
+        }
+        return best.toSortedMap().values.distinct()
+    }
+
     fun searchIndex(): SearchIndex {
         val stations = ArrayList<Station>(3000)
         val keys = ArrayList<List<String>>(3000)
@@ -139,6 +207,20 @@ class TransitDb private constructor(private val db: SQLiteDatabase) : AutoClosea
             keys += getString(8).split('|')
         }
         return SearchIndex(stations, keys)
+    }
+
+    fun networkMap(): NetworkMap = trace("db:network") {
+        val names = ArrayList<String>(3000)
+        val places = ArrayList<Pair<Double, Double>>(3000)
+        db.rows("SELECT name, lat, lon FROM station ORDER BY id") {
+            names += getString(0)
+            places += getDouble(1) to getDouble(2)
+        }
+        lateinit var blob: ByteArray
+        db.rows("SELECT data FROM network") { blob = getBlob(0) }
+        return NetworkMap.decode(
+            blob, names.toTypedArray(), FloatArray(places.size) { NetworkMap.east(places[it].second).toFloat() }, FloatArray(places.size) { NetworkMap.south(places[it].first).toFloat() }, lines, daySets,
+        )
     }
 
     override fun close() = db.close()
@@ -170,7 +252,7 @@ private inline fun SQLiteDatabase.rows(sql: String, vararg args: String, row: Cu
     rawQuery(sql, args).use { while (it.moveToNext()) it.row() }
 
 /** A section in system traces. The macrobenchmarks read these. */
-internal inline fun <T> trace(name: String, block: () -> T): T {
+inline fun <T> trace(name: String, block: () -> T): T {
     android.os.Trace.beginSection(name)
     try {
         return block()

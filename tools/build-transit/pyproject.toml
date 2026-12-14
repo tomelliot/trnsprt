@@ -3,7 +3,7 @@ name = "build-transit"
 version = "1.0.0"
 description = "Builds the bundled Berlin AB transit database from the VBB GTFS feed"
 requires-python = ">=3.12"
-dependencies = ["duckdb==1.5.*"]
+dependencies = ["duckdb==1.5.*", "numpy==2.*", "scipy==1.*"]
 
 [project.scripts]
 build-transit = "transit.build:main"
